@@ -39,6 +39,21 @@
   }
 }
 
+/* Barra de carga de arriba (components/IndicadorCarga): un trozo que
+   recorre la pantalla de izquierda a derecha una y otra vez. */
+@keyframes barra-carga {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.barra-carga {
+  animation: barra-carga 1.1s ease-in-out infinite;
+}
+
 @layer components {
   .card {
     @apply bg-corteza/80 border border-crema/10 rounded-2xl backdrop-blur-sm;

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Modal from "@/components/Modal";
 import SelectorPersonas, { type OpcionPersona } from "@/components/SelectorPersonas";
+import { useTransicionConCarga } from "@/lib/carga";
 
 // Botón "Editar" de una foto: pie, lugar, fecha y etiquetas.
 export default function EditarFoto({
@@ -20,7 +21,7 @@ export default function EditarFoto({
   const [v, setV] = useState(inicial);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useTransicionConCarga();
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault();

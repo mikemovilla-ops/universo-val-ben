@@ -1,11 +1,12 @@
 "use client";
 
-import { useTransition } from "react";
+
 import { signIn, signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { APP_VERSION } from "@/lib/version";
 import Logo from "@/components/Logo";
+import { useTransicionConCarga } from "@/lib/carga";
 
 export const SECCIONES = [
   { href: "/familia", label: "Familia" },
@@ -17,7 +18,7 @@ export default function Navbar() {
   const { status } = useSession();
   const pathname = usePathname();
   const router = useRouter();
-  const [navegando, startTransition] = useTransition();
+  const [navegando, startTransition] = useTransicionConCarga();
 
   // Igual que en Tarados: mientras carga la página siguiente se ve una
   // barra arriba y se ignoran los clics repetidos.

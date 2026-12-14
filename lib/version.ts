@@ -23,18 +23,25 @@ export type EntradaVersion = {
   hito?: boolean;
 };
 
+// Hasta que la app se presente a la familia (24/12/2026), todos los cambios
+// van a esta entrada 1.0.0: para ellos será la primera versión. A partir
+// de ahí, cada cambio visible lleva una entrada nueva arriba.
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
   {
     version: "1.0.0",
-    fecha: "2026-11-18",
+    fecha: "2026-12-24",
     hito: true,
     cambios: [
-      "🎉 Primera versión de Universo Val-Ben.",
-      "🌳 Familia: el árbol con todos (las parejas unidas por un corazón), y la ficha de cada uno (datos, cumpleaños, hitos, anécdotas, curiosidades y fotos en las que sale).",
-      "🎂 Si hoy es el cumpleaños de alguien, sale en la pantalla de inicio (con botón para llamarle).",
-      "🍲 Recetas: los hijos las piden, papá y mamá las escriben (ingredientes primero, luego los pasos, con fotos). Aviso por email al pedirla y al terminarla. Buscador.",
+      "🎉 Primera versión de Universo Val-Ben, la app de la familia.",
+      "🌳 Familia: el árbol con todos, sobre la silueta de un árbol. Cada uno en un retrato redondo con su nombre en una cinta, las parejas unidas por un ♥ y justo encima de sus hijos. Los 5, más grandes y en burdeos. En el móvil se desliza de lado.",
+      "🔍 Debajo del árbol, todos por orden alfabético, con un buscador (por nombre, apellido o mote; da igual poner tildes).",
+      "🪪 La ficha de cada uno empieza con su «Documento Nacional de Familia», como un DNI: foto, nombre, apellidos, mote, nacimiento, edad y parentesco. Debajo, en apartados que se pliegan y despliegan: contacto (con botón para llamar o escribir por WhatsApp), su familia, hitos, anécdotas, curiosidades y las fotos en las que sale.",
+      "⭐ Hitos ya preparados para rellenar (primera palabra, cuándo aprendió a nadar, a montar en bici…) y los que queráis añadir. Los rellenan cada uno, sus padres y sus abuelos.",
+      "🎂 Si hoy es el cumpleaños de alguien, sale bien grande en la pantalla de inicio, con botón para llamarle. Y debajo, los próximos cumpleaños.",
+      "🍲 Recetas: los hijos las piden, papá y mamá las escriben (primero los ingredientes, luego los pasos, con fotos). Aviso por email al pedirla y al terminarla. Buscador por nombre o ingrediente.",
       "📷 Álbum: sube fotos con un pie, el lugar y la fecha, y etiqueta a quien sale.",
-      "❓ Ayuda con instrucciones paso a paso.",
+      "⏳ Siempre se nota cuando la app está cargando: una barra arriba y, si tarda un poco, un aviso «Cargando…» abajo.",
+      "❓ Ayuda con instrucciones paso a paso, incluido cómo ponerla como una app en el móvil.",
     ],
   },
 ];

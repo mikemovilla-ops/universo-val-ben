@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Avatar from "@/components/Avatar";
-import type { ArbolColocado } from "@/lib/familia";
+import { iniciales, MEDIDAS_ARBOL as M, type ArbolColocado } from "@/lib/familia";
 
 export type TarjetaArbol = {
   id: string;
@@ -14,10 +13,108 @@ export type TarjetaArbol = {
   fallecido: boolean;
 };
 
-// Árbol genealógico: una fila por generación, las parejas juntas con un ♥,
-// y líneas desde cada pareja hasta sus hijos. Las líneas se dibujan en un
-// SVG encima, midiendo dónde ha quedado cada tarjeta (así el reparto en
-// filas lo hace el navegador con flexbox y funciona igual en móvil y en
+const BURDEOS = "#7F0A1E";
+
+// Silueta de un árbol (tronco, ramas y copa de hojas) que va de fondo,
+// estirada a todo el panel. Muy suave, para que no compita con las fotos.
+function SiluetaArbol() {
+  // Copa: muchos círculos solapados, repartidos con una semilla fija para
+  // que siempre salga igual.
+  const hojas: { x: number; y: number; r: number }[] = [];
+  let s = 7;
+  const azar = () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+  // Muchas hojas muy transparentes: al solaparse forman una copa con más
+  // densidad en el centro y bordes suaves, en vez de "burbujas" sueltas.
+  for (let i = 0; i < 220; i++) {
+    const ang = azar() * Math.PI * 2;
+    const dist = Math.pow(azar(), 0.7);
+    hojas.push({ x: 500 + Math.cos(ang) * dist * 480, y: 380 + Math.sin(ang) * dist * 320, r: 22 + azar() * 26 });
+  }
+  return (
+    <svg
+      aria-hidden
+      className="pointer-events-none absolute inset-0 h-full w-full"
+      viewBox="0 0 1000 1000"
+      preserveAspectRatio="none"
+    >
+      <g fill="#7D8A35" fillOpacity={0.045}>
+        {hojas.map((h, i) => (
+          <circle key={i} cx={h.x} cy={h.y} r={h.r} />
+        ))}
+      </g>
+      <g fill="none" stroke="#6B5B2E" strokeOpacity={0.14} strokeLinecap="round">
+        <path d="M500 1000 C 480 850 520 700 500 560" strokeWidth={70} />
+        <path d="M500 640 C 420 560 330 520 220 470" strokeWidth={26} />
+        <path d="M500 620 C 590 540 680 500 790 450" strokeWidth={26} />
+        <path d="M500 580 C 480 470 470 380 430 260" strokeWidth={20} />
+        <path d="M505 590 C 540 480 580 390 620 250" strokeWidth={20} />
+        <path d="M220 470 C 170 420 140 380 110 320" strokeWidth={12} />
+        <path d="M790 450 C 840 400 870 360 900 300" strokeWidth={12} />
+      </g>
+    </svg>
+  );
+}
+
+// Retrato redondo con doble marco (blanco por dentro, de color por fuera).
+function Retrato({ p }: { p: TarjetaArbol }) {
+  const lado = p.esNucleo ? 84 : 64;
+  return (
+    <span
+      data-retrato
+      className={`relative block rounded-full bg-white p-[3px] shadow-md shadow-black/20 ${
+        p.esNucleo ? "ring-4 ring-burdeos" : "ring-[3px] ring-miel"
+      }`}
+      style={{ width: lado, height: lado }}
+    >
+      {p.fotoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={p.fotoUrl}
+          alt={p.nombre}
+          loading="lazy"
+          className={`h-full w-full rounded-full object-cover ${p.fallecido ? "grayscale" : ""}`}
+        />
+      ) : (
+        <span
+          className="flex h-full w-full items-center justify-center rounded-full bg-[#F3E2C4] font-display font-semibold text-burdeos/70"
+          style={{ fontSize: lado * 0.34 }}
+        >
+          {iniciales(p.nombre)}
+        </span>
+      )}
+      {p.cumpleHoy && (
+        <span className="absolute -right-2 -top-2 rounded-full bg-white px-1 text-lg leading-tight shadow" title="¡Hoy es su cumpleaños!">
+          🎂
+        </span>
+      )}
+    </span>
+  );
+}
+
+// Cinta con el nombre, con las puntas recortadas en forma de lazo.
+function Cinta({ texto, nucleo }: { texto: string; nucleo: boolean }) {
+  return (
+    <span
+      className={`block max-w-full break-words px-4 py-[3px] text-center text-[12px] font-semibold leading-tight text-crema shadow-sm ${
+        nucleo ? "bg-burdeos" : "bg-[#5E6B22]"
+      }`}
+      style={{ clipPath: "polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%)" }}
+      title={texto}
+    >
+      {texto}
+    </span>
+  );
+}
+
+// Árbol genealógico: una fila por generación sobre la silueta de un árbol,
+// con una cinta de título arriba ("Universo Val-Ben", el nombre de la app). Cada persona es un retrato redondo con su
+// nombre en una cinta; las parejas van juntas con un ♥ y de cada pareja
+// salen líneas rectas hasta sus hijos. Las líneas se dibujan en un SVG
+// encima midiendo dónde ha quedado cada retrato (el reparto en filas lo
+// hace el navegador con flexbox, así que funciona igual en móvil y en
 // escritorio). En móvil, si no cabe, se desliza de lado.
 export default function ArbolFamiliar({
   personas,
@@ -27,11 +124,13 @@ export default function ArbolFamiliar({
   arbol: ArbolColocado;
 }) {
   const porId = new Map(personas.map((p) => [p.id, p]));
+  const posPorId = new Map(arbol.personas.map((p) => [p.id, p]));
   const scrollRef = useRef<HTMLDivElement>(null);
   const contRef = useRef<HTMLDivElement>(null);
   const tarjetas = useRef(new Map<string, HTMLElement>());
   const [lineas, setLineas] = useState<string[]>([]);
   const [tam, setTam] = useState({ w: 0, h: 0 });
+  const [desborda, setDesborda] = useState(false);
 
   const calcular = useCallback(() => {
     const cont = contRef.current;
@@ -41,10 +140,18 @@ export default function ArbolFamiliar({
       const el = tarjetas.current.get(id);
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      return { x: r.left - base.left + r.width / 2, top: r.top - base.top, bottom: r.bottom - base.top };
+      const ret = (el.querySelector("[data-retrato]") as HTMLElement | null)?.getBoundingClientRect() ?? r;
+      return {
+        x: ret.left - base.left + ret.width / 2,
+        izquierda: r.left - base.left,
+        derecha: r.right - base.left,
+        centroRetrato: ret.top - base.top + ret.height / 2,
+        top: r.top - base.top,
+        bottom: r.bottom - base.top,
+      };
     };
 
-    // Hermanos de los mismos padres comparten una "barra" horizontal.
+    // Hermanos de los mismos padres comparten una barra horizontal.
     const grupos = new Map<string, string[]>();
     for (const e of arbol.enlaces) {
       const clave = [...e.progenitores].sort().join("|");
@@ -57,12 +164,14 @@ export default function ArbolFamiliar({
       const ps = clave.split("|").map(caja).filter((c): c is NonNullable<typeof c> => !!c);
       const hs = hijos.map(caja).filter((c): c is NonNullable<typeof c> => !!c);
       if (!ps.length || !hs.length) continue;
-      const x0 = ps.reduce((s, p) => s + p.x, 0) / ps.length;
-      // Si son pareja, la línea sale de entre los dos (a media altura, donde
-      // está el ♥); si es uno solo, de debajo de su tarjeta.
-      const y0 = ps.length > 1 ? Math.max(...ps.map((p) => p.top)) + 40 : Math.max(...ps.map((p) => p.bottom));
+      // Pareja: justo en el hueco entre las dos tarjetas (donde está el ♥).
+      const orden = [...ps].sort((a, b) => a.izquierda - b.izquierda);
+      const x0 = ps.length > 1 ? (orden[0].derecha + orden[1].izquierda) / 2 : ps[0].x;
+      // Pareja: la línea sale del ♥, entre los dos retratos. Uno solo: de
+      // debajo de su cinta.
+      const y0 = ps.length > 1 ? Math.max(...ps.map((p) => p.centroRetrato)) + 14 : Math.max(...ps.map((p) => p.bottom));
       const yHijos = Math.min(...hs.map((h) => h.top));
-      const yBarra = yHijos - 22 - (i++ % 3) * 6; // pequeño desfase si coinciden varias barras
+      const yBarra = yHijos - 20 - (i++ % 3) * 6; // pequeño desfase si coinciden varias barras
       const xs = [x0, ...hs.map((h) => h.x)];
       d.push(`M${x0},${y0} V${yBarra}`);
       d.push(`M${Math.min(...xs)},${yBarra} H${Math.max(...xs)}`);
@@ -70,6 +179,8 @@ export default function ArbolFamiliar({
     }
     setLineas(d);
     setTam({ w: cont.scrollWidth, h: cont.scrollHeight });
+    const scroll = scrollRef.current;
+    setDesborda(!!scroll && scroll.scrollWidth > scroll.clientWidth + 4);
   }, [arbol]);
 
   useLayoutEffect(() => {
@@ -84,73 +195,111 @@ export default function ArbolFamiliar({
   }, [calcular]);
 
   // En móvil, empezar con los "5" a la vista en vez de en la esquina.
+  // Se centra en el conjunto de los 5 (el punto medio entre el más a la
+  // izquierda y el más a la derecha).
   useEffect(() => {
     const scroll = scrollRef.current;
-    const nucleo = personas.find((p) => p.esNucleo);
-    const el = nucleo ? tarjetas.current.get(nucleo.id) : null;
-    if (scroll && el && scroll.scrollWidth > scroll.clientWidth) {
-      scroll.scrollLeft = el.offsetLeft + el.offsetWidth / 2 - scroll.clientWidth / 2;
-    }
+    if (!scroll || scroll.scrollWidth <= scroll.clientWidth) return;
+    const base = scroll.getBoundingClientRect();
+    const centros = personas
+      .filter((p) => p.esNucleo)
+      .map((p) => tarjetas.current.get(p.id)?.getBoundingClientRect())
+      .filter((r): r is DOMRect => !!r)
+      .map((r) => r.left - base.left + scroll.scrollLeft + r.width / 2);
+    if (!centros.length) return;
+    const medio = (Math.min(...centros) + Math.max(...centros)) / 2;
+    scroll.scrollLeft = medio - scroll.clientWidth / 2;
   }, [personas]);
 
   return (
-    <div ref={scrollRef} className="overflow-x-auto -mx-4 px-4 pb-2">
-      <div ref={contRef} className="relative mx-auto w-max min-w-full">
-        <svg className="pointer-events-none absolute inset-0" width={tam.w} height={tam.h} aria-hidden>
-          {lineas.map((d, i) => (
-            <path key={i} d={d} fill="none" stroke="#FBEFD9" strokeOpacity={0.35} strokeWidth={2} strokeLinecap="round" />
-          ))}
-        </svg>
-        <div className="relative flex flex-col items-center gap-14 py-2">
-          {arbol.filas.map((fila, f) => (
-            <div key={f} className="flex items-start justify-center gap-8">
-              {fila.map((unidad) => (
-                <div key={unidad.join("-")} className="flex items-start gap-1">
-                  {unidad.map((id, k) => {
-                    const p = porId.get(id);
-                    if (!p) return null;
-                    return (
-                      <div key={id} className="flex items-start gap-1">
-                        {k === 1 && (
-                          <span className="mt-6 text-coral text-3xl leading-none select-none drop-shadow" aria-hidden>
-                            ♥
-                          </span>
-                        )}
-                        <Link
-                          href={`/familia/${id}`}
-                          ref={(el) => {
-                            if (el) tarjetas.current.set(id, el);
-                            else tarjetas.current.delete(id);
-                          }}
-                          className={`flex flex-col items-center gap-1.5 rounded-2xl px-1.5 py-2 text-center transition hover:bg-crema/5 ${
-                            p.esNucleo ? "w-28" : "w-24"
-                          }`}
-                        >
-                          <span className="relative">
-                            <Avatar
-                              nombre={p.nombre}
-                              fotoUrl={p.fotoUrl}
-                              size={p.esNucleo ? 76 : 60}
-                              className={`${p.esNucleo ? "ring-[3px] ring-miel" : "ring-1 ring-crema/25"} ${
-                                p.fallecido ? "grayscale" : ""
-                              }`}
-                            />
-                            {p.cumpleHoy && <span className="absolute -right-1 -top-1 text-xl">🎂</span>}
-                          </span>
-                          <span
-                            className={`text-sm leading-tight ${p.esNucleo ? "font-semibold text-crema" : "text-crema/80"}`}
-                          >
-                            {p.nombre}
-                            {p.fallecido && <span className="text-crema/50"> ✝</span>}
-                          </span>
-                        </Link>
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          ))}
+    <div
+      className="relative overflow-hidden rounded-3xl shadow-xl shadow-black/40 ring-1 ring-black/20"
+      style={{ background: "radial-gradient(ellipse at 50% 30%, #FFF8EA 0%, #F6E8CC 55%, #EAD3AE 100%)" }}
+    >
+      {/* Cinta de título: fuera de la zona que se desliza, para que en el
+          móvil se vea siempre entera y centrada */}
+      <div className="relative z-10 flex justify-center pt-5 pb-2">
+        <div className="relative">
+          <span
+            aria-hidden
+            className="absolute -left-7 top-2 h-9 w-12 bg-[#5B0715]"
+            style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%, 30% 50%)" }}
+          />
+          <span
+            aria-hidden
+            className="absolute -right-7 top-2 h-9 w-12 bg-[#5B0715]"
+            style={{ clipPath: "polygon(0 0, 100% 0, 70% 50%, 100% 100%, 0 100%)" }}
+          />
+          <p className="relative rounded-md bg-burdeos px-6 py-1.5 font-display text-lg font-semibold tracking-wide text-crema shadow-md">
+            ✦ Universo Val-Ben ✦
+          </p>
+        </div>
+      </div>
+      {desborda && (
+        <p className="relative z-10 text-center text-xs text-burdeos/60">↔ Desliza para ver a todos</p>
+      )}
+
+      <div ref={scrollRef} className="overflow-x-auto">
+        <div ref={contRef} className="relative mx-auto w-max min-w-full px-6 pb-8 pt-6">
+          <SiluetaArbol />
+
+          <svg className="pointer-events-none absolute inset-0" width={tam.w} height={tam.h} aria-hidden>
+            {lineas.map((d, i) => (
+              <path
+                key={i}
+                d={d}
+                fill="none"
+                stroke={BURDEOS}
+                strokeOpacity={0.55}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ))}
+          </svg>
+
+          {/* Cada persona en la posición exacta que calcula colocarArbol
+              (padres centrados sobre sus hijos) */}
+          <div
+            className="relative mx-auto"
+            style={{ width: arbol.ancho, height: Math.max(0, arbol.numFilas * M.altoFila - 45) }}
+          >
+            {arbol.unidades
+              .filter((u) => u.ids.length === 2)
+              .map((u) => {
+                const primera = posPorId.get(u.ids[0])!;
+                const lado = u.ids.some((id) => porId.get(id)?.esNucleo) ? 84 : 64;
+                return (
+                  <span
+                    key={u.ids.join("-")}
+                    aria-hidden
+                    className="absolute -translate-x-1/2 select-none text-3xl leading-none text-burdeos drop-shadow"
+                    style={{ left: primera.x + primera.ancho + M.separacionPareja / 2, top: u.fila * M.altoFila + lado / 2 - 15 }}
+                  >
+                    ♥
+                  </span>
+                );
+              })}
+            {arbol.personas.map((pos) => {
+              const p = porId.get(pos.id);
+              if (!p) return null;
+              return (
+                <Link
+                  key={pos.id}
+                  href={`/familia/${pos.id}`}
+                  ref={(el) => {
+                    if (el) tarjetas.current.set(pos.id, el);
+                    else tarjetas.current.delete(pos.id);
+                  }}
+                  className="absolute flex flex-col items-center gap-1.5 text-center transition hover:-translate-y-0.5"
+                  style={{ left: pos.x, top: pos.fila * M.altoFila, width: pos.ancho }}
+                >
+                  <Retrato p={p} />
+                  <Cinta texto={`${p.nombre}${p.fallecido ? " ✝" : ""}`} nucleo={p.esNucleo} />
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

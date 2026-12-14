@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Modal from "@/components/Modal";
+import { useTransicionConCarga } from "@/lib/carga";
 
 // Botones grandes arriba de Recetas: "Pedir una receta" (todos) y, para
 // papá y mamá, "Escribir una receta nueva" (sin que nadie la haya pedido).
@@ -14,7 +15,7 @@ export default function NuevaReceta({ puedePedir, puedeEscribir }: { puedePedir:
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hecho, setHecho] = useState(false);
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useTransicionConCarga();
 
   function abrir(m: "pedir" | "escribir") {
     setModo(m);

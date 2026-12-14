@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Modal from "@/components/Modal";
 import SelectorPersonas, { type OpcionPersona } from "@/components/SelectorPersonas";
 import { subirImagen } from "@/lib/subida";
+import { useTransicionConCarga } from "@/lib/carga";
 
 // Subir una o varias fotos al álbum: se eligen, se les pone un pie, lugar,
 // fecha y quién sale, y se suben todas de golpe (con barra de progreso).
@@ -19,7 +20,7 @@ export default function SubirFotosAlbum({ personas }: { personas: OpcionPersona[
   const [etiquetas, setEtiquetas] = useState<string[]>([]);
   const [progreso, setProgreso] = useState<{ hechas: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useTransicionConCarga();
 
   function elegir(lista: FileList | null) {
     const fs = Array.from(lista ?? []).filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));

@@ -190,26 +190,45 @@ export class Familia {
 // Colocación del árbol
 // ---------------------------------------------------------------------------
 //
-// Filas por generación (abuelos arriba, nietos abajo). En cada fila, cada
-// "unidad" es una persona sola o una pareja (que van juntas). El orden de
-// las unidades en cada fila se decide mirando dónde están los padres en la
-// fila de arriba (cada unidad se coloca bajo la media de las posiciones de
-// sus padres), y entre hermanos, por edad.
+// Filas por generación (abuelos arriba, nietos abajo). Cada "unidad" es una
+// persona sola o una pareja (van juntas, con el ♥ en medio). Cada unidad
+// con todos sus descendientes forma un bloque: primero se colocan los hijos
+// (por edad, uno al lado del otro) y luego la unidad de los padres justo
+// encima, centrada sobre ellos. Así el ♥ de una pareja queda siempre sobre
+// el centro de sus hijos (y sobre el hijo, si solo hay uno).
+
+export const MEDIDAS_ARBOL = {
+  anchoNucleo: 112, // ancho de la tarjeta de los 5 (w-28)
+  anchoResto: 96, // ancho del resto (w-24)
+  separacionPareja: 36, // hueco entre los dos de una pareja (donde va el ♥)
+  separacionHermanos: 28, // entre bloques de hermanos
+  separacionRaices: 56, // entre árboles sin relación entre sí
+  altoFila: 185, // de una generación a la siguiente
+};
+
+export type UnidadColocada = {
+  ids: string[];
+  fila: number;
+  x: number;
+  ancho: number;
+  bajada: number; // x de donde sale la línea a los hijos (el ♥ si es pareja)
+};
 
 export type ArbolColocado = {
-  filas: string[][][]; // fila → unidades → ids (1 o 2)
-  // Cada hijo con sus progenitores (que estén en el árbol), para dibujar
-  // las líneas.
+  personas: { id: string; x: number; fila: number; ancho: number }[];
+  unidades: UnidadColocada[]; // para pintar el ♥ entre los de una pareja
+  ancho: number;
+  numFilas: number;
+  // Cada hijo con sus progenitores (que estén en el árbol), para las líneas.
   enlaces: { hijo: string; progenitores: string[] }[];
 };
 
-export function colocarArbol(nodos: NodoFamilia[], ancla?: string | null): ArbolColocado {
-  const familia = new Familia(nodos);
+// Generación de cada persona: recorrido en anchura desde el ancla (padres =
+// -1, hijos = +1, pareja = misma). Los grupos sin conexión con el ancla se
+// recorren aparte, empezando también en 0. Se devuelven ya normalizadas
+// (la más alta es la 0).
+function generaciones(familia: Familia, nodos: NodoFamilia[], ancla?: string | null): Map<string, number> {
   const gen = new Map<string, number>();
-
-  // 1) Generación de cada persona: recorrido en anchura desde el ancla
-  // (padres = -1, hijos = +1, pareja = misma). Grupos sin conexión con el
-  // ancla se recorren aparte, empezando también en 0.
   const ordenInicio = [...nodos].sort(compararPorEdad).map((n) => n.id);
   if (ancla && familia.get(ancla)) {
     ordenInicio.splice(ordenInicio.indexOf(ancla), 1);
@@ -236,61 +255,139 @@ export function colocarArbol(nodos: NodoFamilia[], ancla?: string | null): Arbol
       }
     }
   }
+  const min = Math.min(0, ...gen.values());
+  for (const [id, g] of gen) gen.set(id, g - min);
+  return gen;
+}
 
-  const minGen = Math.min(...gen.values(), 0);
-  const maxGen = Math.max(...gen.values(), 0);
-  const numFilas = nodos.length ? maxGen - minGen + 1 : 0;
+export function colocarArbol(
+  nodos: NodoFamilia[],
+  ancla?: string | null,
+  esNucleo: (id: string) => boolean = () => false
+): ArbolColocado {
+  const M = MEDIDAS_ARBOL;
+  const familia = new Familia(nodos);
+  if (nodos.length === 0) return { personas: [], unidades: [], ancho: 0, numFilas: 0, enlaces: [] };
+  const gen = generaciones(familia, nodos, ancla);
+  const anchoPersona = (id: string) => (esNucleo(id) ? M.anchoNucleo : M.anchoResto);
+  const tienePadres = (id: string) => familia.progenitores(id).length > 0;
 
-  // 2) Unidades por fila: parejas juntas (si están en la misma generación).
-  const unidadesPorFila: string[][][] = Array.from({ length: numFilas }, () => []);
-  const enUnidad = new Set<string>();
-  for (const id of [...nodos].sort(compararPorEdad).map((n) => n.id)) {
-    if (enUnidad.has(id)) continue;
-    const fila = gen.get(id)! - minGen;
-    const pareja = familia.pareja(id);
-    const unidad = [id];
-    if (pareja && !enUnidad.has(pareja) && gen.get(pareja) === gen.get(id)) unidad.push(pareja);
-    unidad.forEach((u) => enUnidad.add(u));
-    unidadesPorFila[fila].push(unidad);
+  // 1) Unidades: cada persona con su pareja (si es de la misma generación).
+  // Dentro de la pareja, primero quien es "de sangre" (tiene a sus padres
+  // en el árbol); si lo son los dos, el mayor.
+  type Unidad = { ids: string[]; fila: number; hijos: Unidad[]; ancho: number; x: number };
+  const unidadDe = new Map<string, Unidad>();
+  const unidades: Unidad[] = [];
+  for (const n of [...nodos].sort(compararPorEdad)) {
+    if (unidadDe.has(n.id)) continue;
+    const ids = [n.id];
+    const pareja = familia.pareja(n.id);
+    if (pareja && !unidadDe.has(pareja) && gen.get(pareja) === gen.get(n.id)) ids.push(pareja);
+    ids.sort((a, b) => Number(tienePadres(b)) - Number(tienePadres(a)));
+    const ancho = ids.reduce((s, id) => s + anchoPersona(id), 0) + (ids.length - 1) * M.separacionPareja;
+    const u: Unidad = { ids, fila: gen.get(n.id)!, hijos: [], ancho, x: 0 };
+    ids.forEach((id) => unidadDe.set(id, u));
+    unidades.push(u);
   }
 
-  // 3) Orden: la primera fila por edad; las demás, bajo sus padres.
-  const posicion = new Map<string, number>(); // id → índice de su unidad en su fila
-  const filas: string[][][] = [];
-  for (let f = 0; f < numFilas; f++) {
-    const unidades = unidadesPorFila[f].map((unidad) => {
-      // Dentro de una pareja, primero quien tiene a sus padres más a la
-      // izquierda (o quien tiene padres en el árbol, frente al "político").
-      const claveMiembro = (id: string) => {
-        const ps = familia.progenitores(id).filter((p) => posicion.has(p));
-        return ps.length ? ps.reduce((s, p) => s + posicion.get(p)!, 0) / ps.length : null;
-      };
-      const ordenada = [...unidad].sort((a, b) => {
-        const ka = claveMiembro(a);
-        const kb = claveMiembro(b);
-        if (ka === null && kb === null) return 0;
-        if (ka === null) return 1;
-        if (kb === null) return -1;
-        return ka - kb;
-      });
-      const claves = ordenada.map(claveMiembro).filter((k): k is number => k !== null);
-      const clave = claves.length ? claves.reduce((s, k) => s + k, 0) / claves.length : null;
-      return { unidad: ordenada, clave };
+  // 2) Cada unidad cuelga de la unidad de los padres de su miembro "de
+  // sangre" (si los dos tienen padres en el árbol, de los del primero; la
+  // otra línea se dibuja igual, aunque cruce). Las que no cuelgan de nadie
+  // son raíces.
+  const raices: Unidad[] = [];
+  const edadUnidad = (u: Unidad) => familia.get(u.ids[0])!;
+  for (const u of unidades) {
+    const conPadres = u.ids.find((id) => familia.progenitores(id).some((p) => gen.get(p) === u.fila - 1));
+    const padre = conPadres ? familia.progenitores(conPadres).find((p) => gen.get(p) === u.fila - 1) : undefined;
+    if (padre) unidadDe.get(padre)!.hijos.push(u);
+    else raices.push(u);
+  }
+  for (const u of unidades) u.hijos.sort((a, b) => compararPorEdad(edadUnidad(a), edadUnidad(b)));
+
+  // Distancia desde el borde izquierdo de la unidad hasta donde sale la
+  // línea hacia los hijos: el ♥ (hueco entre los dos) en una pareja, el
+  // centro de la tarjeta si es una persona sola.
+  const desplazamientoBajada = (u: Unidad) =>
+    u.ids.length === 2 ? anchoPersona(u.ids[0]) + M.separacionPareja / 2 : u.ancho / 2;
+
+  // Centro (x) de un miembro de una unidad ya colocada.
+  const centroDe = (u: Unidad, id: string) => {
+    let x = u.x;
+    for (const otro of u.ids) {
+      if (otro === id) return x + anchoPersona(otro) / 2;
+      x += anchoPersona(otro) + M.separacionPareja;
+    }
+    return u.x + u.ancho / 2;
+  };
+
+  const mover = (u: Unidad, d: number) => {
+    u.x += d;
+    u.hijos.forEach((h) => mover(h, d));
+  };
+
+  // 3) Colocar cada bloque (unidad + descendientes) por separado y devolver
+  // lo que ocupa: hijos uno al lado del otro, cada uno separado del
+  // anterior según lo que ocupe de verdad todo su bloque, y los padres con
+  // su punto de bajada (el ♥) justo sobre el centro de los hijos.
+  const colocar = (u: Unidad): { min: number; max: number } => {
+    if (u.hijos.length === 0) {
+      u.x = 0;
+      return { min: 0, max: u.ancho };
+    }
+    let derecha = 0;
+    let izquierda = 0;
+    u.hijos.forEach((h, i) => {
+      const ext = colocar(h);
+      const d = i === 0 ? -ext.min : derecha + M.separacionHermanos - ext.min;
+      mover(h, d);
+      if (i === 0) izquierda = ext.min + d;
+      derecha = ext.max + d;
     });
-    const primeroDe = (u: { unidad: string[] }) => familia.get(u.unidad[0])!;
-    unidades.sort((a, b) => {
-      if (a.clave !== null && b.clave !== null && a.clave !== b.clave) return a.clave - b.clave;
-      if (a.clave === null && b.clave !== null) return 1;
-      if (a.clave !== null && b.clave === null) return -1;
-      return compararPorEdad(primeroDe(a), primeroDe(b));
-    });
-    unidades.forEach((u, i) => u.unidad.forEach((id) => posicion.set(id, i)));
-    filas.push(unidades.map((u) => u.unidad));
+    // Donde llega la línea a cada hijo: la tarjeta del hijo "de sangre"
+    // (no el centro de su pareja).
+    const llegada = (h: Unidad) => {
+      const sangre = h.ids.find((id) => u.ids.some((p) => familia.progenitores(id).includes(p))) ?? h.ids[0];
+      return centroDe(h, sangre);
+    };
+    const centro = (llegada(u.hijos[0]) + llegada(u.hijos[u.hijos.length - 1])) / 2;
+    u.x = centro - desplazamientoBajada(u);
+    return { min: Math.min(izquierda, u.x), max: Math.max(derecha, u.x + u.ancho) };
+  };
+
+  // Raíces: primero las de arriba (y por edad), una al lado de la otra.
+  raices.sort((a, b) => a.fila - b.fila || compararPorEdad(edadUnidad(a), edadUnidad(b)));
+  let x = 0;
+  for (const r of raices) {
+    const ext = colocar(r);
+    mover(r, x - ext.min);
+    x += ext.max - ext.min + M.separacionRaices;
   }
 
+  // 5) Si un padre quedó más a la izquierda que el borde (hijos estrechos y
+  // padres anchos), se desplaza todo para que nada quede en negativo.
+  const minX = Math.min(...unidades.map((u) => u.x));
+  if (minX < 0) unidades.forEach((u) => (u.x -= minX));
+
+  const personas: ArbolColocado["personas"] = [];
+  for (const u of unidades) {
+    let px = u.x;
+    for (const id of u.ids) {
+      personas.push({ id, x: px, fila: u.fila, ancho: anchoPersona(id) });
+      px += anchoPersona(id) + M.separacionPareja;
+    }
+  }
+  const ancho = Math.max(...unidades.map((u) => u.x + u.ancho));
+  const numFilas = Math.max(...unidades.map((u) => u.fila)) + 1;
   const enlaces = nodos
     .map((n) => ({ hijo: n.id, progenitores: familia.progenitores(n.id) }))
     .filter((e) => e.progenitores.length > 0);
 
-  return { filas, enlaces };
+  return {
+    personas,
+    unidades: unidades.map((u) => ({ ids: u.ids, fila: u.fila, x: u.x, ancho: u.ancho, bajada: u.x + desplazamientoBajada(u) })),
+    ancho,
+    numFilas,
+    enlaces,
+  };
 }
+

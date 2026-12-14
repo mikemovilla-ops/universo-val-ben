@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useTransicionConCarga } from "@/lib/carga";
 
 type IconoProps = { activo: boolean };
 const trazo = (activo: boolean) => ({
@@ -73,7 +74,7 @@ export default function BottomNav() {
   const pathname = usePathname();
   const router = useRouter();
   const [menuAbierto, setMenuAbierto] = useState(false);
-  const [navegando, startTransition] = useTransition();
+  const [navegando, startTransition] = useTransicionConCarga();
 
   function navegar(e: React.MouseEvent, href: string) {
     e.preventDefault();

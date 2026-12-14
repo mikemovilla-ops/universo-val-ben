@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import SubirImagen from "@/components/SubirImagen";
 import { CATEGORIAS_RECETA, faltaParaTerminar } from "@/lib/recetas";
+import { useTransicionConCarga } from "@/lib/carga";
 
 type Fila<T> = T & { k: number };
 export type ContenidoReceta = {
@@ -49,7 +50,7 @@ export default function EditorReceta({
   const [fotos, setFotos] = useState(() => inicial.fotos.map(conClave));
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useTransicionConCarga();
 
   // "Hay cambios sin guardar" = el contenido actual no es el último guardado
   // (para avisar antes de salir de la página).

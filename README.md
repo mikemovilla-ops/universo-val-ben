@@ -111,7 +111,10 @@ permisos de admin. "Yo (admin)" vuelve a lo normal. En producción
 
 Con `GMAIL_USER` y `GMAIL_APP_PASSWORD` (contraseña de aplicación de
 [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)):
-receta pedida → padres + admin; receta terminada → hijos + admin. Cada uno
+receta pedida → padres + admin; receta terminada → hijos + admin; alguien
+que no está dado de alta intenta entrar → solo admin, con un enlace a
+"Añadir a la familia" con su email y nombre ya puestos (como mucho un aviso
+cada 6 horas por email). Cada uno
 puede desactivarlos o mandarlos a otro email en **Mis datos**. En local
 (fuera de Vercel) no se manda ningún email: solo se escribe en la consola
 lo que se habría enviado. En las previews de Vercel (`VERCEL_ENV` ≠
@@ -119,7 +122,10 @@ lo que se habría enviado. En las previews de Vercel (`VERCEL_ENV` ≠
 
 ## Icono de la app
 
-`logo1.png` (en la raíz) es el original. `scripts/generar-iconos.ps1` saca
+`logo1.png` (en la raíz) es el original. Pone "Universo Val-Ben": la
+palabra "Universo" se escribió encima de la original, "Familia", con la fuente
+Lobster (Google Fonts, licencia OFL), que es casi idéntica a la del logo. El
+logo con "Familia" está guardado como `logo1-familia.png`. `scripts/generar-iconos.ps1` saca
 de él `app/apple-icon.png` (iPhone), `app/icon.png` (pestaña),
 `public/icono-192.png`/`icono-512.png` (Android) y `public/logo.png`
 (barra de arriba). Si cambias el logo:
