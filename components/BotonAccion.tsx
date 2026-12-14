@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTransicionConCarga } from "@/lib/carga";
 
 // Botón que hace una petición a la API (con confirmación opcional) y luego
 // navega o refresca. Para acciones de un solo toque: borrar, empezar a
@@ -26,7 +27,7 @@ export default function BotonAccion({
   const router = useRouter();
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useTransicionConCarga();
 
   async function hacer() {
     if (confirmar && !window.confirm(confirmar)) return;

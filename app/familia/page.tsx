@@ -6,8 +6,7 @@ import { hoyMadrid, proximoCumpleanos } from "@/lib/fechas";
 import { puedeGestionarFamilia } from "@/lib/permisos";
 import ArbolFamiliar from "@/components/ArbolFamiliar";
 import AyudaRapida from "@/components/AyudaRapida";
-import Avatar from "@/components/Avatar";
-import EnlaceConCarga from "@/components/EnlaceConCarga";
+import ListaTodos from "@/components/ListaTodos";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +15,8 @@ export default async function PaginaFamilia() {
   const personas = await prisma.persona.findMany({ orderBy: { nombre: "asc" } });
   const hoy = hoyMadrid();
   const ancla = personas.find((p) => p.esNucleo && p.rol === "HIJO")?.id ?? v.personaId;
-  const arbol = colocarArbol(personas, ancla);
+  const nucleo = new Set(personas.filter((p) => p.esNucleo).map((p) => p.id));
+  const arbol = colocarArbol(personas, ancla, (id) => nucleo.has(id));
 
   const tarjetas = personas.map((p) => ({
     id: p.id,
@@ -43,6 +43,7 @@ export default async function PaginaFamilia() {
         pasos={[
           "Toca a cualquiera para ver su ficha: datos, cumpleaños, teléfono, hitos, anécdotas y fotos.",
           "Si en el móvil no cabe todo, desliza el árbol de lado con el dedo.",
+          "Para encontrar a alguien rápido, usa el buscador de «Todos, por orden alfabético», debajo del árbol.",
           "En la ficha de tus hijos (y nietos) puedes rellenar sus hitos y contar anécdotas.",
           "Tus propios datos (teléfono, foto…) los cambias en «Mis datos».",
         ]}
@@ -61,30 +62,22 @@ export default async function PaginaFamilia() {
           )}
         </div>
       ) : (
-        <section className="card p-4">
-          <ArbolFamiliar personas={tarjetas} arbol={arbol} />
-        </section>
+        <ArbolFamiliar personas={tarjetas} arbol={arbol} />
       )}
 
       {personas.length > 0 && (
         <section className="card p-4">
           <h2 className="font-display text-lg mb-3">Todos, por orden alfabético</h2>
-          <ul className="grid gap-1 sm:grid-cols-2">
-            {personas.map((p) => (
-              <li key={p.id}>
-                <EnlaceConCarga
-                  href={`/familia/${p.id}`}
-                  className="flex items-center gap-3 rounded-xl p-2 hover:bg-crema/5"
-                >
-                  <Avatar nombre={nombreMostrado(p)} fotoUrl={p.fotoUrl} size={40} />
-                  <span>
-                    <span className="block">{nombreMostrado(p)}</span>
-                    {p.apodo && <span className="block text-xs text-crema/50">{nombreCompleto(p)}</span>}
-                  </span>
-                </EnlaceConCarga>
-              </li>
-            ))}
-          </ul>
+          <ListaTodos
+            personas={personas
+              .map((p) => ({
+                id: p.id,
+                nombre: nombreMostrado(p),
+                completo: p.apodo || p.apellidos ? nombreCompleto(p) : null,
+                fotoUrl: p.fotoUrl,
+              }))
+              .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))}
+          />
         </section>
       )}
     </div>

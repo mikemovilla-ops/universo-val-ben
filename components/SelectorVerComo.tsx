@@ -1,7 +1,7 @@
 "use client";
 
-import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTransicionConCarga } from "@/lib/carga";
 
 export default function SelectorVerComo({
   actual,
@@ -11,7 +11,7 @@ export default function SelectorVerComo({
   grupos: { titulo: string; personas: { id: string; nombre: string }[] }[];
 }) {
   const router = useRouter();
-  const [cambiando, startTransition] = useTransition();
+  const [cambiando, startTransition] = useTransicionConCarga();
 
   function elegir(personaId: string) {
     startTransition(async () => {

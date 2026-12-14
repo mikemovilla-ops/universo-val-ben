@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 import { prisma } from "@/lib/prisma";
-import { ADMIN_EMAILS } from "@/lib/auth";
+import { ADMIN_EMAILS } from "@/lib/admins";
 
 // Envío por Gmail SMTP (contraseña de aplicación, ver README). Sin
 // credenciales (p.ej. en local) no se envía nada, pero no rompe la acción
@@ -71,6 +71,44 @@ async function enviar(destinatarios: string[], asunto: string, texto: string, ht
   } catch (e) {
     console.error(`No se pudo enviar el aviso "${asunto}":`, e);
   }
+}
+
+// Alguien que no está dado de alta ha intentado entrar → solo a los
+// admins, con un enlace que abre "Añadir a la familia" con su email y
+// nombre ya puestos. Para no llenar el correo si lo intenta varias veces
+// seguidas, como mucho un aviso cada 6 horas por email (en memoria: en
+// Vercel cada servidor lleva su propia cuenta, así que en el peor caso
+// puede llegar alguno repetido, pero nunca uno por intento).
+const ultimoAvisoDenegado = new Map<string, number>();
+const ESPERA_AVISO_DENEGADO = 6 * 60 * 60 * 1000;
+
+export function debeAvisarDenegado(email: string, ahora: number, registro = ultimoAvisoDenegado): boolean {
+  const ultimo = registro.get(email);
+  if (ultimo !== undefined && ahora - ultimo < ESPERA_AVISO_DENEGADO) return false;
+  registro.set(email, ahora);
+  return true;
+}
+
+export async function avisarAccesoDenegado(intento: { nombre: string | null; email: string }) {
+  if (!debeAvisarDenegado(intento.email, Date.now())) return;
+  const dest = destinatariosFinales([], ADMIN_EMAILS, enProduccion());
+  const quien = intento.nombre || intento.email;
+  const enlace =
+    `${urlApp()}/familia/nueva?email=${encodeURIComponent(intento.email)}` +
+    (intento.nombre ? `&nombre=${encodeURIComponent(intento.nombre)}` : "");
+  await enviar(
+    dest,
+    `🚪 ${quien} ha intentado entrar en Universo Val-Ben`,
+    `${quien} (${intento.email}) ha intentado entrar con Google, pero ese email no está dado de alta en la familia.\n\n` +
+      `Si es de la familia, añádele (con el email ya puesto) en: ${enlace}\n` +
+      `Si ya está en el árbol, revisa que el email de su ficha sea exactamente este (un punto de más o de menos cuenta).\n` +
+      `Recuerda que también tiene que estar en "Usuarios de prueba" de Google Cloud mientras la app esté en pruebas.\n\n` +
+      `Si no sabes quién es, no hagas nada: no ha podido entrar.`,
+    `<p><strong>${escapeHtml(quien)}</strong> (${escapeHtml(intento.email)}) ha intentado entrar con Google, pero ese email no está dado de alta en la familia.</p>` +
+      `<p>Si es de la familia, <a href="${enlace}">añádele aquí</a> (con el email ya puesto).</p>` +
+      `<p>Si ya está en el árbol, revisa que el email de su ficha sea <strong>exactamente</strong> este (un punto de más o de menos cuenta).</p>` +
+      `<p style="color:#666">Recuerda que también tiene que estar en "Usuarios de prueba" de Google Cloud mientras la app esté en pruebas. Si no sabes quién es, no hagas nada: no ha podido entrar.</p>`
+  );
 }
 
 // Alguien ha pedido una receta → a los padres y al admin.

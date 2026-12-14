@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { cargarFamilia, requireViewer } from "@/lib/sesion";
 import { nombreCompleto, nombreMostrado } from "@/lib/familia";
-import { edad, formatFechaInstante, formatFechaLarga, hoyMadrid, proximoCumpleanos, textoDiasHasta, aYMD } from "@/lib/fechas";
+import { formatDiaMes, formatFechaInstante, hoyMadrid, proximoCumpleanos, textoDiasHasta } from "@/lib/fechas";
+import CarnetFamilia from "@/components/CarnetFamilia";
 import {
   puedeBorrarRecuerdo,
   puedeEditarPersona,
@@ -16,10 +17,10 @@ import EnlaceConCarga from "@/components/EnlaceConCarga";
 import HitosPersona from "@/components/HitosPersona";
 import RecuerdosPersona from "@/components/RecuerdosPersona";
 import BotonAccion from "@/components/BotonAccion";
+import SeccionDesplegable from "@/components/SeccionDesplegable";
+import { HITOS_PREDEFINIDOS } from "@/lib/hitos";
 
 export const dynamic = "force-dynamic";
-
-const ROL_TEXTO = { PADRE: "Padre / Madre", HIJO: "Hijo / Hija", FAMILIAR: "Familia" } as const;
 
 export default async function FichaPersona({ params }: { params: { id: string } }) {
   const v = await requireViewer();
@@ -43,12 +44,12 @@ export default async function FichaPersona({ params }: { params: { id: string } 
   const nombre = nombreMostrado(persona);
   const vivo = !persona.fechaFallecimiento;
   const cumple = persona.fechaNacimiento && vivo ? proximoCumpleanos(persona.fechaNacimiento, hoy) : null;
-  const anos = persona.fechaNacimiento
-    ? edad(persona.fechaNacimiento, persona.fechaFallecimiento ? aYMD(persona.fechaFallecimiento) : hoy)
-    : null;
   const whatsapp = persona.telefono ? enlaceWhatsapp(persona.telefono) : null;
   const puedeEscribir = puedeEscribirRecuerdos(v, persona.id, familia);
   const admin = puedeGestionarFamilia(v);
+  // Para el título de "Hitos": cuántos hay rellenos de los posibles.
+  const hitosPropios = persona.hitos.filter((h) => !h.clave).length;
+  const hitosRellenos = persona.hitos.length;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
@@ -56,55 +57,24 @@ export default async function FichaPersona({ params }: { params: { id: string } 
         ← Volver al árbol
       </Link>
 
-      {/* Cabecera */}
-      <section className="card p-5 flex flex-col items-center text-center gap-3 sm:flex-row sm:text-left sm:items-center sm:gap-5">
-        <Avatar
-          nombre={nombre}
-          fotoUrl={persona.fotoUrl}
-          size={120}
-          className={`ring-4 ${persona.esNucleo ? "ring-miel" : "ring-crema/20"} ${vivo ? "" : "grayscale"}`}
-        />
-        <div className="space-y-1 flex-1">
-          <h1 className="font-display text-3xl">
-            {nombre}
-            {!vivo && <span className="text-crema/50"> ✝</span>}
-          </h1>
-          {(persona.apodo || persona.apellidos) && <p className="text-crema/60">{nombreCompleto(persona)}</p>}
-          <p className="text-xs uppercase tracking-wide text-crema/40">{ROL_TEXTO[persona.rol]}</p>
-          {cumple?.dias === 0 && (
-            <p className="text-lg text-mielbrillante font-semibold">🎂 ¡Hoy cumple {cumple.edad} años!</p>
-          )}
-        </div>
-      </section>
+      {/* Cabecera: el carnet de la familia */}
+      <h1 className="sr-only">{nombreCompleto(persona)}</h1>
+      <CarnetFamilia
+        persona={persona}
+        nombreVisible={nombre}
+        hoy={hoy}
+        cumpleHoy={cumple?.dias === 0 ? cumple.edad : null}
+      />
 
-      {/* Datos */}
-      <section className="card p-5 space-y-3">
-        <h2 className="font-display text-xl">Datos</h2>
+      {/* Contacto y lo que no cabe en el carnet */}
+      <SeccionDesplegable titulo="📋 Contacto y más">
         <dl className="grid gap-3 sm:grid-cols-2">
-          {persona.fechaNacimiento && (
+          {cumple && cumple.dias > 0 && (
             <div>
-              <dt className="text-sm text-crema/50">Nació el</dt>
+              <dt className="text-sm text-crema/50">Próximo cumpleaños</dt>
               <dd>
-                {formatFechaLarga(persona.fechaNacimiento)}
-                {anos !== null && <span className="text-crema/60"> ({anos} años)</span>}
+                🎂 {formatDiaMes(persona.fechaNacimiento!)}: cumple {cumple.edad} {textoDiasHasta(cumple.dias)}
               </dd>
-              {cumple && cumple.dias > 0 && (
-                <dd className="text-sm text-crema/50">
-                  🎂 Cumple {cumple.edad} {textoDiasHasta(cumple.dias)}
-                </dd>
-              )}
-            </div>
-          )}
-          {persona.fechaFallecimiento && (
-            <div>
-              <dt className="text-sm text-crema/50">Falleció el</dt>
-              <dd>{formatFechaLarga(persona.fechaFallecimiento)}</dd>
-            </div>
-          )}
-          {persona.lugarNacimiento && (
-            <div>
-              <dt className="text-sm text-crema/50">Lugar de nacimiento</dt>
-              <dd>{persona.lugarNacimiento}</dd>
             </div>
           )}
           {persona.telefono && (
@@ -135,8 +105,8 @@ export default async function FichaPersona({ params }: { params: { id: string } 
           )}
         </dl>
         {persona.sobreMi && <p className="whitespace-pre-line text-crema/85 border-t border-crema/10 pt-3">{persona.sobreMi}</p>}
-        {!persona.fechaNacimiento && !persona.telefono && !persona.sobreMi && (
-          <p className="text-crema/40 text-sm">Todavía no hay datos.</p>
+        {!persona.telefono && !persona.email && !persona.sobreMi && !(cumple && cumple.dias > 0) && (
+          <p className="text-crema/40 text-sm">Todavía no hay datos de contacto.</p>
         )}
         <div className="flex flex-wrap gap-2 pt-1">
           {puedeEditarPersona(v, persona.id) && (
@@ -145,11 +115,10 @@ export default async function FichaPersona({ params }: { params: { id: string } 
             </Link>
           )}
         </div>
-      </section>
+      </SeccionDesplegable>
 
       {/* Relaciones */}
-      <section className="card p-5 space-y-4">
-        <h2 className="font-display text-xl">Su familia</h2>
+      <SeccionDesplegable titulo="🌳 Su familia">
         {familia.relaciones(persona.id).length === 0 && <p className="text-crema/40 text-sm">Sin relaciones todavía.</p>}
         {familia.relaciones(persona.id).map((g) => (
           <div key={g.etiqueta}>
@@ -184,11 +153,20 @@ export default async function FichaPersona({ params }: { params: { id: string } 
             )}
           </div>
         )}
-      </section>
+      </SeccionDesplegable>
 
-      {/* Hitos */}
-      <section className="card p-5 space-y-2">
-        <h2 className="font-display text-xl">⭐ Hitos</h2>
+      {/* Hitos: plegado de inicio (es la lista más larga) */}
+      <SeccionDesplegable
+        abiertoInicial={false}
+        titulo={
+          <>
+            ⭐ Hitos{" "}
+            <span className="font-body text-sm text-crema/50">
+              ({hitosRellenos} de {HITOS_PREDEFINIDOS.length + hitosPropios} rellenos)
+            </span>
+          </>
+        }
+      >
         {puedeEscribir && (
           <p className="text-sm text-crema/50">Toca «Rellenar» en cualquiera y escribe cuándo fue (como lo recuerdes).</p>
         )}
@@ -204,11 +182,19 @@ export default async function FichaPersona({ params }: { params: { id: string } 
             autor: h.autor ? nombreMostrado(h.autor) : null,
           }))}
         />
-      </section>
+      </SeccionDesplegable>
 
       {/* Anécdotas y curiosidades */}
-      <section className="card p-5 space-y-3">
-        <h2 className="font-display text-xl">📖 Anécdotas y curiosidades</h2>
+      <SeccionDesplegable
+        titulo={
+          <>
+            📖 Anécdotas y curiosidades{" "}
+            {persona.recuerdos.length > 0 && (
+              <span className="font-body text-sm text-crema/50">({persona.recuerdos.length})</span>
+            )}
+          </>
+        }
+      >
         <RecuerdosPersona
           personaId={persona.id}
           puedeEscribir={puedeEscribir}
@@ -221,18 +207,24 @@ export default async function FichaPersona({ params }: { params: { id: string } 
             puedeBorrar: puedeBorrarRecuerdo(v, r.autorId),
           }))}
         />
-      </section>
+      </SeccionDesplegable>
 
       {/* Fotos */}
-      <section className="card p-5 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-xl">📷 Fotos en las que sale</h2>
-          {persona._count.etiquetas > 0 && (
-            <Link href={`/album?persona=${persona.id}`} className="text-sm text-mielbrillante underline">
-              Ver las {persona._count.etiquetas}
-            </Link>
-          )}
-        </div>
+      <SeccionDesplegable
+        titulo={
+          <>
+            📷 Fotos en las que sale{" "}
+            {persona._count.etiquetas > 0 && (
+              <span className="font-body text-sm text-crema/50">({persona._count.etiquetas})</span>
+            )}
+          </>
+        }
+      >
+        {persona._count.etiquetas > 12 && (
+          <Link href={`/album?persona=${persona.id}`} className="inline-block text-sm text-mielbrillante underline">
+            Ver las {persona._count.etiquetas} en el álbum
+          </Link>
+        )}
         {persona.etiquetas.length === 0 ? (
           <p className="text-crema/40 text-sm">
             Todavía no está etiquetado en ninguna foto. Al subir fotos al Álbum, toca su nombre para etiquetarle.
@@ -247,7 +239,7 @@ export default async function FichaPersona({ params }: { params: { id: string } 
             ))}
           </div>
         )}
-      </section>
+      </SeccionDesplegable>
 
       {admin && (
         <div className="pt-2">

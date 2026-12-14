@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTransicionConCarga } from "@/lib/carga";
 
 export type RecuerdoVista = {
   id: string;
@@ -29,7 +30,7 @@ export default function RecuerdosPersona({
   const [texto, setTexto] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useTransicionConCarga();
 
   async function peticion(url: string, metodo: string, body?: unknown) {
     setGuardando(true);

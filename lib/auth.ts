@@ -2,17 +2,8 @@ import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import type { AuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import { prisma } from "@/lib/prisma";
-
-// Los emails de ADMIN_EMAILS (separados por comas) gestionan la familia:
-// añadir personas, relaciones, fotos de perfil...
-export const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
-  .split(",")
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
-
-export function esEmailAdmin(email: string | null | undefined): boolean {
-  return !!email && ADMIN_EMAILS.includes(email.toLowerCase());
-}
+import { esEmailAdmin } from "@/lib/admins";
+import { avisarAccesoDenegado } from "@/lib/email";
 
 export const authOptions: AuthOptions = {
   adapter: PrismaAdapter(prisma),
@@ -35,7 +26,11 @@ export const authOptions: AuthOptions = {
       if (!email) return false;
       if (esEmailAdmin(email)) return true;
       const persona = await prisma.persona.findUnique({ where: { email }, select: { id: true } });
-      return !!persona;
+      if (persona) return true;
+      // No está dado de alta: se avisa al admin (para que le añada, o
+      // corrija su email si está mal escrito en su ficha).
+      await avisarAccesoDenegado({ nombre: user.name ?? null, email });
+      return false;
     },
     async session({ session, user }) {
       if (session.user) {

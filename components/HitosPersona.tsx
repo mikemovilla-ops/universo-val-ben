@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { HITOS_PREDEFINIDOS } from "@/lib/hitos";
+import { useTransicionConCarga } from "@/lib/carga";
 
 export type HitoVista = {
   id: string;
@@ -34,7 +35,7 @@ export default function HitosPersona({
   const [detalle, setDetalle] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useTransicionConCarga();
 
   const porClave = new Map(hitos.filter((h) => h.clave).map((h) => [h.clave!, h]));
   const propios = hitos.filter((h) => !h.clave);

@@ -7,6 +7,8 @@ import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
 import VersionPopup from "@/components/VersionPopup";
 import BarraVerComo from "@/components/BarraVerComo";
+import IndicadorCarga from "@/components/IndicadorCarga";
+import { Suspense } from "react";
 
 const display = Fraunces({
   subsets: ["latin"],
@@ -37,6 +39,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         className={`${display.variable} ${body.variable} font-body bg-nogal text-crema flex min-h-screen flex-col fondo-arbol`}
       >
         <Providers>
+          {/* useSearchParams necesita un Suspense alrededor */}
+          <Suspense fallback={null}>
+            <IndicadorCarga />
+          </Suspense>
           <BarraVerComo />
           <Navbar />
           <main className="flex-1">{children}</main>

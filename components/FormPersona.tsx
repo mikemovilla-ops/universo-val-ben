@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import SubirImagen from "@/components/SubirImagen";
+import { useTransicionConCarga } from "@/lib/carga";
 
 export type ValoresPersona = {
   nombre: string;
@@ -70,7 +71,7 @@ export default function FormPersona({
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useTransicionConCarga();
   const admin = modo !== "propio";
 
   function set<K extends keyof ValoresPersona>(k: K, valor: ValoresPersona[K]) {
