@@ -44,7 +44,7 @@ export default async function PaginaFamilia() {
           "Toca a cualquiera para ver su ficha: datos, cumpleaños, teléfono, hitos, anécdotas y fotos.",
           "Si en el móvil no cabe todo, desliza el árbol de lado con el dedo.",
           "Para encontrar a alguien rápido, usa el buscador de «Todos, por orden alfabético», debajo del árbol.",
-          "En la ficha de tus hijos (y nietos) puedes rellenar sus hitos y contar anécdotas.",
+          "En la ficha de tus hijos, nietos, sobrinos o hermanos puedes rellenar sus hitos. Y en la de cualquiera, contar una anécdota o curiosidad.",
           "Tus propios datos (teléfono, foto…) los cambias en «Mis datos».",
         ]}
       />

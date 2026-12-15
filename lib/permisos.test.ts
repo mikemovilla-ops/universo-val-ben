@@ -4,16 +4,34 @@ import {
   puedeBorrarReceta,
   puedeEscribirReceta,
   puedeEscribirRecetaNueva,
-  puedeEscribirRecuerdos,
+  puedeEscribirHitos,
+  puedeEscribirAnecdotas,
+  puedeBorrarRecuerdo,
   puedePedirRecetas,
   type Quien,
 } from "@/lib/permisos";
 
+// bisabuelo → papa → hijo → nieto (y nieto2, su hermano)
+//                  → tioReal (hermano de hijo, tío de nieto) + su pareja
+// "tio" no tiene relación de sangre con nadie
+const n = (id: string, p1: string | null = null, pareja: string | null = null) => ({
+  id,
+  nombre: id,
+  progenitor1Id: p1,
+  progenitor2Id: null,
+  parejaId: pareja,
+  fechaNacimiento: null,
+});
 const familia = new Familia([
-  { id: "papa", nombre: "papa", progenitor1Id: null, progenitor2Id: null, parejaId: null, fechaNacimiento: null },
-  { id: "hijo", nombre: "hijo", progenitor1Id: "papa", progenitor2Id: null, parejaId: null, fechaNacimiento: null },
-  { id: "nieto", nombre: "nieto", progenitor1Id: "hijo", progenitor2Id: null, parejaId: null, fechaNacimiento: null },
-  { id: "tio", nombre: "tio", progenitor1Id: null, progenitor2Id: null, parejaId: null, fechaNacimiento: null },
+  n("bisabuelo"),
+  n("papa", "bisabuelo"),
+  n("hijo", "papa"),
+  n("tioReal", "papa", "tiaPolitica"),
+  n("tiaPolitica", null, "tioReal"),
+  n("nieto", "hijo"),
+  n("nieto2", "hijo"),
+  n("primo", "tioReal"),
+  n("tio"),
 ]);
 
 const q = (personaId: string | null, rol: Quien["rol"] = "FAMILIAR", isAdmin = false): Quien => ({
@@ -22,16 +40,39 @@ const q = (personaId: string | null, rol: Quien["rol"] = "FAMILIAR", isAdmin = f
   isAdmin,
 });
 
-describe("puedeEscribirRecuerdos", () => {
-  it("uno mismo, sus padres y sus abuelos sí", () => {
-    expect(puedeEscribirRecuerdos(q("nieto"), "nieto", familia)).toBe(true);
-    expect(puedeEscribirRecuerdos(q("hijo"), "nieto", familia)).toBe(true);
-    expect(puedeEscribirRecuerdos(q("papa"), "nieto", familia)).toBe(true);
+describe("puedeEscribirHitos (igual que a quién se le pide una receta)", () => {
+  it("uno mismo y todos sus ancestros (también bisabuelos)", () => {
+    expect(puedeEscribirHitos(q("nieto"), "nieto", familia)).toBe(true);
+    expect(puedeEscribirHitos(q("hijo"), "nieto", familia)).toBe(true);
+    expect(puedeEscribirHitos(q("papa"), "nieto", familia)).toBe(true);
+    expect(puedeEscribirHitos(q("bisabuelo"), "nieto", familia)).toBe(true);
   });
-  it("otros no (salvo el admin)", () => {
-    expect(puedeEscribirRecuerdos(q("tio"), "nieto", familia)).toBe(false);
-    expect(puedeEscribirRecuerdos(q("nieto"), "hijo", familia)).toBe(false);
-    expect(puedeEscribirRecuerdos(q(null, null, true), "hijo", familia)).toBe(true);
+  it("sus tíos (y sus parejas) y sus hermanos", () => {
+    expect(puedeEscribirHitos(q("tioReal"), "nieto", familia)).toBe(true);
+    expect(puedeEscribirHitos(q("tiaPolitica"), "nieto", familia)).toBe(true);
+    expect(puedeEscribirHitos(q("nieto2"), "nieto", familia)).toBe(true);
+  });
+  it("otros no (salvo el admin): ni primos, ni sobrinos, ni descendientes, ni gente sin relación", () => {
+    expect(puedeEscribirHitos(q("primo"), "nieto", familia)).toBe(false);
+    expect(puedeEscribirHitos(q("nieto"), "tioReal", familia)).toBe(false);
+    expect(puedeEscribirHitos(q("nieto"), "hijo", familia)).toBe(false);
+    expect(puedeEscribirHitos(q("tio"), "nieto", familia)).toBe(false);
+    expect(puedeEscribirHitos(q(null, null, true), "hijo", familia)).toBe(true);
+  });
+});
+
+describe("anécdotas y curiosidades", () => {
+  it("las puede añadir cualquiera de la familia en la ficha de cualquiera", () => {
+    expect(puedeEscribirAnecdotas(q("primo"))).toBe(true);
+    expect(puedeEscribirAnecdotas(q("tio"))).toBe(true);
+    expect(puedeEscribirAnecdotas(q(null, null, true))).toBe(true);
+    // quien no está en el árbol (y no es admin) no
+    expect(puedeEscribirAnecdotas(q(null))).toBe(false);
+  });
+  it("pero borrarlas, solo quien las escribió o el admin", () => {
+    expect(puedeBorrarRecuerdo(q("primo"), "primo")).toBe(true);
+    expect(puedeBorrarRecuerdo(q("nieto"), "primo")).toBe(false);
+    expect(puedeBorrarRecuerdo(q(null, null, true), "primo")).toBe(true);
   });
 });
 

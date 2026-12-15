@@ -8,7 +8,8 @@ import CarnetFamilia from "@/components/CarnetFamilia";
 import {
   puedeBorrarRecuerdo,
   puedeEditarPersona,
-  puedeEscribirRecuerdos,
+  puedeEscribirAnecdotas,
+  puedeEscribirHitos,
   puedeGestionarFamilia,
 } from "@/lib/permisos";
 import { enlaceWhatsapp } from "@/lib/vista";
@@ -45,7 +46,9 @@ export default async function FichaPersona({ params }: { params: { id: string } 
   const vivo = !persona.fechaFallecimiento;
   const cumple = persona.fechaNacimiento && vivo ? proximoCumpleanos(persona.fechaNacimiento, hoy) : null;
   const whatsapp = persona.telefono ? enlaceWhatsapp(persona.telefono) : null;
-  const puedeEscribir = puedeEscribirRecuerdos(v, persona.id, familia);
+  // Hitos: ella, sus ancestros, tíos y hermanos. Anécdotas: cualquiera.
+  const puedeHitos = puedeEscribirHitos(v, persona.id, familia);
+  const puedeAnecdotas = puedeEscribirAnecdotas(v);
   const admin = puedeGestionarFamilia(v);
   // Para el título de "Hitos": cuántos hay rellenos de los posibles.
   const hitosPropios = persona.hitos.filter((h) => !h.clave).length;
@@ -171,12 +174,12 @@ export default async function FichaPersona({ params }: { params: { id: string } 
           </>
         }
       >
-        {puedeEscribir && (
+        {puedeHitos && (
           <p className="text-sm text-crema/50">Toca «Rellenar» en cualquiera y escribe cuándo fue (como lo recuerdes).</p>
         )}
         <HitosPersona
           personaId={persona.id}
-          puedeEditar={puedeEscribir}
+          puedeEditar={puedeHitos}
           hitos={persona.hitos.map((h) => ({
             id: h.id,
             clave: h.clave,
@@ -201,7 +204,7 @@ export default async function FichaPersona({ params }: { params: { id: string } 
       >
         <RecuerdosPersona
           personaId={persona.id}
-          puedeEscribir={puedeEscribir}
+          puedeEscribir={puedeAnecdotas}
           recuerdos={persona.recuerdos.map((r) => ({
             id: r.id,
             tipo: r.tipo,

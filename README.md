@@ -10,8 +10,10 @@ los emails dados de alta en el árbol (y los admins de `ADMIN_EMAILS`).
   ficha tiene datos (nacimiento, teléfono con botón de llamar/WhatsApp),
   su familia, **hitos** (una lista predefinida en `lib/hitos.ts` lista para
   rellenar + los propios que se añadan), **anécdotas y curiosidades**, y las
-  fotos del álbum en las que está etiquetado. Los hitos y anécdotas de
-  alguien los rellena él mismo, sus padres y sus abuelos.
+  fotos del álbum en las que está etiquetado. Los hitos de alguien los
+  rellena él mismo y los mismos a quienes podría pedir una
+  receta (ancestros, tíos y hermanos); una anécdota o curiosidad la puede
+  añadir cualquiera de la familia (borrarla, solo su autor o el admin).
 - **🎂 Cumpleaños**: si hoy cumple alguien, sale bien grande en la portada
   (con botón para llamarle); debajo, los próximos 45 días.
 - **🍲 Recetas**: cualquiera pide una a una o varias personas, elegidas
@@ -33,8 +35,9 @@ los emails dados de alta en el árbol (y los admins de `ADMIN_EMAILS`).
   cada cambio visible); pop-up al entrar tras una actualización.
 
 Permisos: casi todo depende del árbol, no de un rol. Las recetas las
-escribe a quien se le piden; los hitos y anécdotas de alguien, él mismo,
-sus padres y sus abuelos; cualquiera sube fotos. El "Parentesco" de cada
+escribe a quien se le piden; los hitos de alguien, él mismo, sus
+ancestros, tíos y hermanos; las anécdotas, cualquiera; cualquiera sube
+fotos. El "Parentesco" de cada
 ficha (Padre/Madre, Hijo/Hija, Resto de la familia) sale en su carnet y
 solo decide quién escribe las recetas antiguas pedidas sin destinatario.
 El admin (`ADMIN_EMAILS`) además añade/quita personas y edita relaciones.
