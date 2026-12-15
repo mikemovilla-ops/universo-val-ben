@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { cargarFamilia, noAutorizado, viewerApi } from "@/lib/sesion";
-import { puedeEscribirRecuerdos } from "@/lib/permisos";
+import { puedeEscribirHitos } from "@/lib/permisos";
 
 async function cargar(id: string) {
   return prisma.hito.findUnique({ where: { id }, select: { personaId: true, clave: true } });
@@ -14,7 +14,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (v instanceof NextResponse) return v;
   const hito = await cargar(params.id);
   if (!hito) return NextResponse.json({ error: "No existe." }, { status: 404 });
-  if (!puedeEscribirRecuerdos(v, hito.personaId, await cargarFamilia())) return noAutorizado();
+  if (!puedeEscribirHitos(v, hito.personaId, await cargarFamilia())) return noAutorizado();
 
   const body = (await req.json()) as Record<string, unknown>;
   const valor = typeof body.valor === "string" ? body.valor.trim().slice(0, 300) : "";
@@ -37,7 +37,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   if (v instanceof NextResponse) return v;
   const hito = await cargar(params.id);
   if (!hito) return NextResponse.json({ ok: true });
-  if (!puedeEscribirRecuerdos(v, hito.personaId, await cargarFamilia())) return noAutorizado();
+  if (!puedeEscribirHitos(v, hito.personaId, await cargarFamilia())) return noAutorizado();
   await prisma.hito.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });
 }

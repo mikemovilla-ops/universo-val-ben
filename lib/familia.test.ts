@@ -117,13 +117,6 @@ describe("Familia: relaciones", () => {
     expect(s).toContain("cunado");
     expect(s).not.toContain("sobrina2");
   });
-
-  it("progenitores y abuelos pueden escribir recuerdos de hijos y nietos", () => {
-    expect(f.esProgenitorOAbuelo("papa", "hijo1")).toBe(true);
-    expect(f.esProgenitorOAbuelo("abuela", "hija3")).toBe(true);
-    expect(f.esProgenitorOAbuelo("hijo1", "papa")).toBe(false);
-    expect(f.esProgenitorOAbuelo("cunada", "hijo2")).toBe(false);
-  });
 });
 
 describe("colocarArbol", () => {

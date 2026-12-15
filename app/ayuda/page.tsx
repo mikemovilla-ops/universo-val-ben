@@ -85,12 +85,12 @@ export default function Ayuda() {
         </Pasos>
         <h3 className="font-display text-lg pt-2">⭐ Hitos, anécdotas y curiosidades</h3>
         <p>
-          En la ficha de tus hijos (y de tus nietos) puedes apuntar cosas de su vida. Ya hay una lista de hitos preparada
+          En la ficha de tus hijos, nietos, sobrinos o hermanos puedes apuntar cosas de su vida. Ya hay una lista de hitos preparada
           (primera palabra, cuándo aprendió a nadar, a montar en bici…): solo tienes que pulsar <strong>«Rellenar»</strong> y
           escribir cuándo fue, como lo recuerdes («con 6 años», «verano del 95»…).
         </p>
         <Pasos>
-          <li>Abre la ficha de tu hijo o hija.</li>
+          <li>Abre su ficha (desde el árbol, o buscándole en «Todos, por orden alfabético»).</li>
           <li>
             En <strong>Hitos</strong>, pulsa <strong>«Rellenar»</strong> al lado del que quieras, escríbelo y pulsa{" "}
             <strong>«Guardar»</strong>.
@@ -103,7 +103,9 @@ export default function Ayuda() {
           </li>
         </Pasos>
         <p className="text-sm text-crema/60">
-          Cada uno puede rellenar lo suyo, y los padres y abuelos lo de sus hijos y nietos. Añadir personas nuevas al árbol lo hace el administrador.
+          Los <strong>hitos</strong> de alguien los rellenan él mismo, sus padres, abuelos (y bisabuelos), sus tíos y sus
+          hermanos. Una <strong>anécdota o curiosidad</strong> la puede añadir cualquiera de la familia a la ficha de
+          cualquiera; borrarla, solo quien la escribió. Añadir personas nuevas al árbol lo hace el administrador.
         </p>
       </Seccion>
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { cargarFamilia, noAutorizado, viewerApi } from "@/lib/sesion";
-import { puedeEscribirRecuerdos } from "@/lib/permisos";
+import { puedeEscribirHitos } from "@/lib/permisos";
 import { hitoPredefinido } from "@/lib/hitos";
 
 // Rellenar un hito: si es uno de los predefinidos (viene `clave`) se crea
@@ -9,7 +9,7 @@ import { hitoPredefinido } from "@/lib/hitos";
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   const v = await viewerApi();
   if (v instanceof NextResponse) return v;
-  if (!puedeEscribirRecuerdos(v, params.id, await cargarFamilia())) return noAutorizado();
+  if (!puedeEscribirHitos(v, params.id, await cargarFamilia())) return noAutorizado();
 
   const body = (await req.json()) as Record<string, unknown>;
   const valor = typeof body.valor === "string" ? body.valor.trim().slice(0, 300) : "";

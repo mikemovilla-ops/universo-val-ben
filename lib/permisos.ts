@@ -18,13 +18,21 @@ export function puedeEditarPersona(q: Quien, personaId: string): boolean {
   return q.isAdmin || q.personaId === personaId;
 }
 
-// Hitos, anécdotas y curiosidades: la propia persona, sus padres y sus
-// abuelos (y el admin).
-export function puedeEscribirRecuerdos(q: Quien, personaId: string, familia: Familia): boolean {
+// Hitos de alguien (datos más "oficiales"): la propia persona y los mismos
+// a quienes ella podría pedir una receta (todos sus ancestros, sus tíos y
+// sus hermanos), y el admin.
+export function puedeEscribirHitos(q: Quien, personaId: string, familia: Familia): boolean {
   if (q.isAdmin) return true;
   if (!q.personaId) return false;
   if (q.personaId === personaId) return true;
-  return familia.esProgenitorOAbuelo(q.personaId, personaId);
+  return familia.aQuienPuedePedir(personaId).includes(q.personaId);
+}
+
+// Anécdotas y curiosidades de alguien: cualquiera de la familia (cuantos
+// más recuerdos, mejor). Borrarlas, solo quien las escribió o el admin
+// (ver puedeBorrarRecuerdo).
+export function puedeEscribirAnecdotas(q: Quien): boolean {
+  return q.isAdmin || !!q.personaId;
 }
 
 // Borrar un hito/recuerdo concreto: quien lo escribió, o el admin.

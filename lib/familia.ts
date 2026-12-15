@@ -268,13 +268,6 @@ export class Familia {
     return res;
   }
 
-  // ¿Es `ancestro` progenitor o abuelo de `id`? (para dejarle rellenar
-  // hitos y recuerdos de sus hijos y nietos).
-  esProgenitorOAbuelo(ancestro: string, id: string): boolean {
-    const progs = this.progenitores(id);
-    if (progs.includes(ancestro)) return true;
-    return progs.some((p) => this.progenitores(p).includes(ancestro));
-  }
 }
 
 // ---------------------------------------------------------------------------
