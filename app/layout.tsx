@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import Providers from "./providers";
 import Navbar from "@/components/Navbar";
@@ -10,15 +10,22 @@ import BarraVerComo from "@/components/BarraVerComo";
 import IndicadorCarga from "@/components/IndicadorCarga";
 import { Suspense } from "react";
 
-const display = Fraunces({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+// Fuentes dentro del proyecto (app/fonts, de Fontsource, licencia OFL) en
+// vez de next/font/google: así el build no depende de descargarlas de
+// Google en cada compilación (en GitHub Actions Google a veces devuelve una
+// respuesta que next/font no entiende y el build falla).
+const display = localFont({
+  src: "./fonts/fraunces.woff2",
+  weight: "100 900",
   variable: "--font-display",
+  display: "swap",
 });
 
-const body = Inter({
-  subsets: ["latin"],
+const body = localFont({
+  src: "./fonts/inter.woff2",
+  weight: "100 900",
   variable: "--font-body",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
