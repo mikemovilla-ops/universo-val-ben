@@ -102,10 +102,35 @@ export default async function FichaPersona({ params }: { params: { id: string } 
           )}
           {persona.email && (
             <div>
-              <dt className="text-sm text-crema/50">Email</dt>
+              <dt className="text-sm text-crema/50">Email (con el que entra)</dt>
               <dd className="break-all">
                 <a href={`mailto:${persona.email}`} className="underline decoration-crema/30">
                   {persona.email}
+                </a>
+              </dd>
+              {/* A dónde le llegan los avisos de la app, si no es al mismo */}
+              {!persona.avisosEmail ? (
+                <dd className="mt-0.5 text-sm text-crema/50">🔕 Avisos por email desactivados</dd>
+              ) : (
+                persona.emailAvisos &&
+                persona.emailAvisos.toLowerCase() !== persona.email.toLowerCase() && (
+                  <dd className="mt-0.5 text-sm text-crema/60 break-all">
+                    ✉️ Avisos de la app a:{" "}
+                    <a href={`mailto:${persona.emailAvisos}`} className="underline decoration-crema/30">
+                      {persona.emailAvisos}
+                    </a>
+                  </dd>
+                )
+              )}
+            </div>
+          )}
+          {/* Sin email de Google (no entra en la app) pero con uno de avisos */}
+          {!persona.email && persona.emailAvisos && persona.avisosEmail && (
+            <div>
+              <dt className="text-sm text-crema/50">Avisos de la app a</dt>
+              <dd className="break-all">
+                <a href={`mailto:${persona.emailAvisos}`} className="underline decoration-crema/30">
+                  {persona.emailAvisos}
                 </a>
               </dd>
             </div>
