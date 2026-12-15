@@ -14,13 +14,13 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-// Qué puede hacer cada persona en la app (además del admin, que va por
-// ADMIN_EMAILS y puede con todo):
-// PADRE: padre o madre — redacta recetas.
-// HIJO: hijo o hija — pide recetas y recibe el aviso cuando están listas.
-// FAMILIAR: el resto (cuñados, sobrinos, tíos...) — ve todo, sube fotos.
-// Rellenar hitos y recuerdos de alguien no depende del rol sino del árbol:
-// lo puede hacer la propia persona, sus progenitores y sus abuelos.
+// Parentesco dentro de la familia (sale en el carnet de cada uno):
+// PADRE: padre o madre de los 5. HIJO: uno de los hijos. FAMILIAR: el resto
+// (cuñados, sobrinos, tíos...). Casi nada depende ya de esto: quién escribe
+// una receta lo decide quien la pide (a sus hermanos o ancestros), y los
+// hitos y recuerdos de alguien los rellenan él, sus padres y sus abuelos.
+// Solo queda como respaldo para recetas antiguas pedidas sin destinatario
+// (esas las escriben los PADRE).
 enum RolFamilia {
   PADRE
   HIJO
@@ -131,6 +131,7 @@ model Persona {
   recuerdosEscritos Recuerdo[] @relation("RecuerdosAutor")
   recetasPedidas    Receta[]   @relation("RecetaPedidaPor")
   recetasRedactadas Receta[]   @relation("RecetaRedactor")
+  recetasEncargadas Receta[]   @relation("RecetaDestinatarios")
   fotosSubidas      Foto[]
   etiquetas         Etiqueta[]
 }
@@ -187,6 +188,10 @@ model Receta {
 
   pedidaPor    Persona?      @relation("RecetaPedidaPor", fields: [pedidaPorId], references: [id], onDelete: SetNull)
   redactor     Persona?      @relation("RecetaRedactor", fields: [redactorId], references: [id], onDelete: SetNull)
+  // A quién se la ha pedido quien la pidió (sus hermanos o ancestros, uno o
+  // varios): cualquiera de ellos puede escribirla y a ellos les llega el
+  // aviso. Vacío en las recetas escritas sin que nadie las pidiera.
+  destinatarios Persona[]    @relation("RecetaDestinatarios")
   ingredientes Ingrediente[]
   pasos        Paso[]
   fotos        FotoReceta[]

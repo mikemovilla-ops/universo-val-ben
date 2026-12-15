@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireViewer } from "@/lib/sesion";
 import { nombreMostrado } from "@/lib/familia";
 import { formatFechaInstante } from "@/lib/fechas";
-import { puedeBorrarReceta, puedeRedactarRecetas } from "@/lib/permisos";
+import { puedeBorrarReceta, puedeEscribirReceta } from "@/lib/permisos";
 import EtiquetaEstado from "@/components/EtiquetaEstado";
 import ListaIngredientes from "@/components/ListaIngredientes";
 import BotonAccion from "@/components/BotonAccion";
@@ -18,13 +18,17 @@ export default async function VerReceta({ params }: { params: { id: string } }) 
     include: {
       pedidaPor: true,
       redactor: true,
+      destinatarios: true,
       ingredientes: { orderBy: { orden: "asc" } },
       pasos: { orderBy: { orden: "asc" } },
       fotos: { orderBy: { orden: "asc" } },
     },
   });
   if (!r) notFound();
-  const redacta = puedeRedactarRecetas(v);
+  const permisos = { ...r, destinatarios: r.destinatarios.map((d) => d.id) };
+  const redacta = puedeEscribirReceta(v, permisos);
+  const aQuien = r.destinatarios.map(nombreMostrado);
+  const listaNombres = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} o ${xs[xs.length - 1]}` : xs[0]);
   const tieneContenido = r.ingredientes.length > 0 || r.pasos.length > 0;
 
   return (
@@ -53,7 +57,8 @@ export default async function VerReceta({ params }: { params: { id: string } }) 
           <div className="text-sm text-crema/55 space-y-0.5">
             {r.pedidaPor && (
               <p>
-                🙋 Pedida por {nombreMostrado(r.pedidaPor)} el {formatFechaInstante(r.createdAt)}
+                🙋 Pedida por {nombreMostrado(r.pedidaPor)}
+                {aQuien.length > 0 && <> a {aQuien.join(", ")}</>} el {formatFechaInstante(r.createdAt)}
               </p>
             )}
             {r.redactor && (
@@ -74,7 +79,11 @@ export default async function VerReceta({ params }: { params: { id: string } }) 
       {/* Acciones según el estado */}
       {redacta && r.estado === "PEDIDA" && (
         <div className="card p-5 space-y-3 border-miel/40">
-          <p>Nadie ha empezado esta receta todavía.</p>
+          <p>
+            {v.personaId && permisos.destinatarios.includes(v.personaId)
+              ? `${r.pedidaPor ? nombreMostrado(r.pedidaPor) : "Alguien"} te la ha pedido${aQuien.length > 1 ? " (a ti y a más gente: la puede escribir cualquiera)" : ""}.`
+              : "Nadie ha empezado esta receta todavía."}
+          </p>
           <BotonAccion
             url={`/api/recetas/${r.id}`}
             metodo="PATCH"
@@ -94,8 +103,9 @@ export default async function VerReceta({ params }: { params: { id: string } }) 
       {!redacta && r.estado !== "LISTA" && (
         <p className="card p-4 text-crema/60">
           {r.estado === "PEDIDA"
-            ? "📋 Está en la lista de pedidas. Te avisaremos por email cuando esté lista."
-            : "✍️ Se está escribiendo. Te avisaremos por email cuando esté lista."}
+            ? `📋 Está en la lista de pedidas${aQuien.length ? `: la puede escribir ${listaNombres(aQuien)}` : ""}.`
+            : "✍️ Se está escribiendo."}
+          {v.personaId && v.personaId === r.pedidaPorId && " Te avisaremos por email cuando esté lista."}
         </p>
       )}
 
@@ -163,7 +173,7 @@ export default async function VerReceta({ params }: { params: { id: string } }) 
             ✏️ Editar receta
           </Link>
         )}
-        {puedeBorrarReceta(v, r) && (
+        {puedeBorrarReceta(v, permisos) && (
           <BotonAccion
             url={`/api/recetas/${r.id}`}
             metodo="DELETE"

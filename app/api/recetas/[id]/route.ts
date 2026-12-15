@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { noAutorizado, viewerApi } from "@/lib/sesion";
-import { puedeBorrarReceta, puedeRedactarRecetas } from "@/lib/permisos";
+import { puedeBorrarReceta, puedeEscribirReceta } from "@/lib/permisos";
 import { faltaParaTerminar, limpiarContenidoReceta } from "@/lib/recetas";
 import { avisarRecetaLista } from "@/lib/email";
 
@@ -9,13 +9,21 @@ import { avisarRecetaLista } from "@/lib/email";
 //   "escribiéndose" y queda como su redactor).
 // accion "guardar": guarda todo el contenido del editor. Con `terminar`
 //   la marca como lista (y avisa a los hijos la primera vez).
+// Receta con los ids de a quién se pidió, para comprobar permisos.
+async function cargarReceta(id: string) {
+  const r = await prisma.receta.findUnique({ where: { id }, include: { destinatarios: { select: { id: true } } } });
+  return r ? { ...r, destinatarios: r.destinatarios.map((d) => d.id) } : null;
+}
+
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   const v = await viewerApi();
   if (v instanceof NextResponse) return v;
-  if (!puedeRedactarRecetas(v)) return noAutorizado("Solo papá y mamá pueden escribir recetas.");
 
-  const receta = await prisma.receta.findUnique({ where: { id: params.id } });
+  const receta = await cargarReceta(params.id);
   if (!receta) return NextResponse.json({ error: "Esa receta ya no existe." }, { status: 404 });
+  if (!puedeEscribirReceta(v, receta)) {
+    return noAutorizado("Esta receta solo la pueden escribir las personas a las que se la pidieron.");
+  }
   const body = (await req.json()) as Record<string, unknown>;
 
   if (body.accion === "empezar") {
@@ -66,7 +74,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   ]);
 
   if (pasaALista) {
-    await avisarRecetaLista({ id: receta.id, titulo: c.titulo, redactor: v.nombre || "Alguien" });
+    await avisarRecetaLista({
+      id: receta.id,
+      titulo: c.titulo,
+      redactor: v.nombre || "Alguien",
+      pedidaPorId: receta.pedidaPorId,
+    });
   }
   return NextResponse.json({ ok: true, lista: pasaALista });
 }
@@ -74,7 +87,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   const v = await viewerApi();
   if (v instanceof NextResponse) return v;
-  const receta = await prisma.receta.findUnique({ where: { id: params.id } });
+  const receta = await cargarReceta(params.id);
   if (!receta) return NextResponse.json({ ok: true });
   if (!puedeBorrarReceta(v, receta)) return noAutorizado();
   await prisma.receta.delete({ where: { id: receta.id } });

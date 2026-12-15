@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { getViewer } from "@/lib/sesion";
 import { nombreMostrado } from "@/lib/familia";
 import { formatDiaMes, hoyMadrid, proximoCumpleanos, textoDiasHasta } from "@/lib/fechas";
-import { puedeRedactarRecetas } from "@/lib/permisos";
 import { enlaceWhatsapp } from "@/lib/vista";
 import Logo from "@/components/Logo";
 import Avatar from "@/components/Avatar";
@@ -38,7 +37,19 @@ export default async function Inicio() {
       where: { fechaNacimiento: { not: null }, fechaFallecimiento: null },
       select: { id: true, nombre: true, apodo: true, fotoUrl: true, fechaNacimiento: true, telefono: true },
     }),
-    prisma.receta.count({ where: { estado: "PEDIDA" } }),
+    // Recetas que te han pedido a ti y nadie ha empezado (o, las antiguas
+    // pedidas sin destinatario, a papá y mamá)
+    v.personaId
+      ? prisma.receta.count({
+          where: {
+            estado: "PEDIDA",
+            OR: [
+              { destinatarios: { some: { id: v.personaId } } },
+              ...(v.rol === "PADRE" ? [{ destinatarios: { none: {} } }] : []),
+            ],
+          },
+        })
+      : Promise.resolve(0),
     v.personaId
       ? prisma.receta.findMany({
           where: { pedidaPorId: v.personaId },
@@ -56,7 +67,6 @@ export default async function Inicio() {
     .sort((a, b) => a.dias - b.dias);
   const deHoy = cumples.filter((c) => c.dias === 0);
   const proximos = cumples.filter((c) => c.dias > 0).slice(0, 4);
-  const redacta = puedeRedactarRecetas(v);
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
@@ -113,11 +123,10 @@ export default async function Inicio() {
         ))}
       </div>
 
-      {redacta && pedidas > 0 && (
+      {pedidas > 0 && (
         <EnlaceConCarga href="/recetas?estado=PEDIDA" className="card block p-4 border-miel/40 hover:bg-corteza">
           <p className="text-lg">
-            📋 Hay <strong>{pedidas}</strong> receta{pedidas === 1 ? "" : "s"} pedida{pedidas === 1 ? "" : "s"} esperando a que
-            la{pedidas === 1 ? "" : "s"} escribáis.
+            📋 Te han pedido <strong>{pedidas}</strong> receta{pedidas === 1 ? "" : "s"} que todavía nadie ha empezado.
           </p>
           <p className="text-mielbrillante text-sm mt-1">Ver las recetas pedidas →</p>
         </EnlaceConCarga>

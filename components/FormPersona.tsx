@@ -46,9 +46,9 @@ export const VALORES_VACIOS: ValoresPersona = {
 };
 
 const ROLES = [
-  { valor: "PADRE", titulo: "Padre / Madre", ayuda: "Escribe las recetas que piden los hijos." },
-  { valor: "HIJO", titulo: "Hijo / Hija", ayuda: "Pide recetas y le avisan cuando están listas." },
-  { valor: "FAMILIAR", titulo: "Resto de la familia", ayuda: "Ve todo y puede subir fotos." },
+  { valor: "PADRE", titulo: "Padre / Madre", ayuda: "El padre o la madre de los 5." },
+  { valor: "HIJO", titulo: "Hijo / Hija", ayuda: "Uno de los hijos de los 5." },
+  { valor: "FAMILIAR", titulo: "Resto de la familia", ayuda: "Cuñados, sobrinos, abuelos, tíos…" },
 ] as const;
 
 // Formulario de una persona. Tres modos:
@@ -273,7 +273,7 @@ export default function FormPersona({
             </span>
           </label>
           <fieldset className="space-y-2">
-            <legend className="etiqueta-campo">¿Qué puede hacer?</legend>
+            <legend className="etiqueta-campo">Parentesco (sale en su carnet)</legend>
             {ROLES.map((r) => (
               <label key={r.valor} className="flex items-start gap-3 rounded-xl border border-crema/10 p-3">
                 <input

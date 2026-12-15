@@ -64,6 +64,10 @@ export default async function FichaPersona({ params }: { params: { id: string } 
         nombreVisible={nombre}
         hoy={hoy}
         cumpleHoy={cumple?.dias === 0 ? cumple.edad : null}
+        // Visto desde quien abre la ficha (o desde quien se esté "viendo
+        // como" en pruebas). Un admin que no está en el árbol no tiene
+        // parentesco con nadie.
+        parentesco={v.personaId ? familia.parentesco(v.personaId, persona.id) : null}
       />
 
       {/* Contacto y lo que no cabe en el carnet */}

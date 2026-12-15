@@ -39,9 +39,13 @@ export function destinatariosFinales(
   return [...new Set(lista.map((e) => e.trim().toLowerCase()).filter(Boolean))];
 }
 
-async function emailsDeRol(rol: "PADRE" | "HIJO"): Promise<string[]> {
+// Emails de avisos de unas personas concretas (las que no los han
+// desactivado en "Mis datos"; el de avisos si han puesto otro, si no el de
+// Google).
+async function emailsDePersonas(ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
   const personas = await prisma.persona.findMany({
-    where: { rol, avisosEmail: true },
+    where: { id: { in: ids }, avisosEmail: true },
     select: { email: true, emailAvisos: true },
   });
   return personas.map((p) => p.emailAvisos || p.email).filter((e): e is string => !!e);
@@ -111,30 +115,48 @@ export async function avisarAccesoDenegado(intento: { nombre: string | null; ema
   );
 }
 
-// Alguien ha pedido una receta → a los padres y al admin.
+// Alguien ha pedido una receta → a quienes se la ha pedido y al admin.
 export async function avisarRecetaPedida(receta: {
   id: string;
   titulo: string;
   nota: string | null;
   pedidaPor: string;
+  destinatarios: { id: string; nombre: string }[];
 }) {
-  const dest = destinatariosFinales(await emailsDeRol("PADRE"), ADMIN_EMAILS, enProduccion());
+  const dest = destinatariosFinales(
+    await emailsDePersonas(receta.destinatarios.map((d) => d.id)),
+    ADMIN_EMAILS,
+    enProduccion()
+  );
   const enlace = `${urlApp()}/recetas/${receta.id}`;
   const t = escapeHtml(receta.titulo);
   const q = escapeHtml(receta.pedidaPor);
+  const varios = receta.destinatarios.length > 1;
+  const aQuien = receta.destinatarios.map((d) => d.nombre).join(", ");
   await enviar(
     dest,
-    `🍲 ${receta.pedidaPor} os pide una receta: ${receta.titulo}`,
-    `${receta.pedidaPor} ha pedido la receta "${receta.titulo}".${receta.nota ? `\n\nNota: ${receta.nota}` : ""}\n\nCuando podáis, entrad en ${enlace} y pulsad "Empezar a escribirla".`,
-    `<p><strong>${q}</strong> ha pedido la receta <strong>${t}</strong>.</p>${
+    `🍲 ${receta.pedidaPor} ${varios ? "os" : "te"} pide una receta: ${receta.titulo}`,
+    `${receta.pedidaPor} ha pedido la receta "${receta.titulo}" a: ${aQuien}.${receta.nota ? `\n\nNota: ${receta.nota}` : ""}\n\nCuando puedas, entra en ${enlace} y pulsa "Empezar a escribirla"${varios ? " (la puede escribir cualquiera de vosotros)" : ""}.`,
+    `<p><strong>${q}</strong> ha pedido la receta <strong>${t}</strong> a: ${escapeHtml(aQuien)}.</p>${
       receta.nota ? `<p><em>${escapeHtml(receta.nota)}</em></p>` : ""
-    }<p>Cuando podáis, <a href="${enlace}">entrad aquí</a> y pulsad <strong>"Empezar a escribirla"</strong>.</p>`
+    }<p>Cuando puedas, <a href="${enlace}">entra aquí</a> y pulsa <strong>"Empezar a escribirla"</strong>${
+      varios ? " (la puede escribir cualquiera de vosotros)" : ""
+    }.</p>`
   );
 }
 
-// Una receta está terminada → a los hijos y al admin.
-export async function avisarRecetaLista(receta: { id: string; titulo: string; redactor: string }) {
-  const dest = destinatariosFinales(await emailsDeRol("HIJO"), ADMIN_EMAILS, enProduccion());
+// Una receta está terminada → a quien la pidió y al admin.
+export async function avisarRecetaLista(receta: {
+  id: string;
+  titulo: string;
+  redactor: string;
+  pedidaPorId: string | null;
+}) {
+  const dest = destinatariosFinales(
+    await emailsDePersonas(receta.pedidaPorId ? [receta.pedidaPorId] : []),
+    ADMIN_EMAILS,
+    enProduccion()
+  );
   const enlace = `${urlApp()}/recetas/${receta.id}`;
   await enviar(
     dest,

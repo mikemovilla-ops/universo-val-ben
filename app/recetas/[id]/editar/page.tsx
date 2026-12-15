@@ -3,24 +3,27 @@ import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireViewer } from "@/lib/sesion";
 import { nombreMostrado } from "@/lib/familia";
-import { puedeRedactarRecetas } from "@/lib/permisos";
+import { puedeEscribirReceta } from "@/lib/permisos";
 import EditorReceta from "@/components/EditorReceta";
 
 export const dynamic = "force-dynamic";
 
 export default async function EditarReceta({ params }: { params: { id: string } }) {
   const v = await requireViewer();
-  if (!puedeRedactarRecetas(v)) redirect(`/recetas/${params.id}`);
   const r = await prisma.receta.findUnique({
     where: { id: params.id },
     include: {
       pedidaPor: true,
+      destinatarios: { select: { id: true } },
       ingredientes: { orderBy: { orden: "asc" } },
       pasos: { orderBy: { orden: "asc" } },
       fotos: { orderBy: { orden: "asc" } },
     },
   });
   if (!r) notFound();
+  if (!puedeEscribirReceta(v, { ...r, destinatarios: r.destinatarios.map((d) => d.id) })) {
+    redirect(`/recetas/${params.id}`);
+  }
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">

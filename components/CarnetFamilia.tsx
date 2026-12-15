@@ -2,8 +2,6 @@ import { formatFechaLarga, edad, aYMD } from "@/lib/fechas";
 import { iniciales } from "@/lib/familia";
 import { lineasMRZ, numeroCarnet } from "@/lib/carnet";
 
-const PARENTESCO = { PADRE: "Padre / Madre", HIJO: "Hijo / Hija", FAMILIAR: "Familia" } as const;
-
 // Cabecera de la ficha de cada persona, con forma de carnet de identidad
 // de la familia: foto rectangular a la izquierda, campos con etiqueta
 // pequeña a la derecha, número de documento, sello "LOS 5" y las dos
@@ -14,7 +12,11 @@ export default function CarnetFamilia({
   nombreVisible,
   hoy,
   cumpleHoy,
+  parentesco,
 }: {
+  // Qué es esta persona para quien está mirando la ficha ("Abuelo /
+  // Abuela", "Eres tú"...); null si no tiene un parentesco con nombre.
+  parentesco: string | null;
   persona: {
     id: string;
     nombre: string;
@@ -143,7 +145,7 @@ export default function CarnetFamilia({
                   : "—"}
             </Campo>
             <Campo etiqueta="Lugar de nacimiento">{persona.lugarNacimiento || "—"}</Campo>
-            <Campo etiqueta="Parentesco">{PARENTESCO[persona.rol]}</Campo>
+            <Campo etiqueta="Parentesco contigo">{parentesco ?? "Familia"}</Campo>
           </dl>
         </div>
 

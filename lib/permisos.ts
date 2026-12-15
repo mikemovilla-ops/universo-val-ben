@@ -32,25 +32,42 @@ export function puedeBorrarRecuerdo(q: Quien, autorId: string | null): boolean {
   return q.isAdmin || (!!q.personaId && q.personaId === autorId);
 }
 
-// Redactar recetas (empezar una pedida, escribir una nueva, editar): padres
-// y admin.
-export function puedeRedactarRecetas(q: Quien): boolean {
-  return q.isAdmin || q.rol === "PADRE";
+export type RecetaPermisos = {
+  estado: string;
+  pedidaPorId: string | null;
+  redactorId: string | null;
+  destinatarios: string[]; // ids de a quién se pidió
+};
+
+// Escribir (empezar, seguir, editar) una receta concreta: aquellos a
+// quienes se la pidieron, quien la está escribiendo o la escribió, y el
+// admin. Las recetas antiguas pedidas sin destinatario las escriben los
+// padres (como antes de poder elegir a quién se pide).
+export function puedeEscribirReceta(q: Quien, r: RecetaPermisos): boolean {
+  if (q.isAdmin) return true;
+  if (!q.personaId) return false;
+  if (r.destinatarios.includes(q.personaId)) return true;
+  if (r.redactorId === q.personaId) return true;
+  return r.destinatarios.length === 0 && !!r.pedidaPorId && q.rol === "PADRE";
 }
 
-// Pedir recetas: cualquiera que esté en la familia.
+// Pedir una receta (a sus ancestros, tíos o hermanos) o escribir una nueva sin
+// que nadie la pida: cualquiera que esté en la familia.
 export function puedePedirRecetas(q: Quien): boolean {
   return q.isAdmin || !!q.personaId;
 }
 
+export function puedeEscribirRecetaNueva(q: Quien): boolean {
+  return q.isAdmin || !!q.personaId;
+}
+
 // Borrar una receta: el admin siempre; quien la pidió, mientras nadie la
-// haya empezado.
-export function puedeBorrarReceta(
-  q: Quien,
-  receta: { estado: string; pedidaPorId: string | null }
-): boolean {
+// haya empezado; quien escribió una sin que se la pidieran, cuando quiera.
+export function puedeBorrarReceta(q: Quien, receta: RecetaPermisos): boolean {
   if (q.isAdmin) return true;
-  return receta.estado === "PEDIDA" && !!q.personaId && q.personaId === receta.pedidaPorId;
+  if (!q.personaId) return false;
+  if (receta.estado === "PEDIDA" && q.personaId === receta.pedidaPorId) return true;
+  return !receta.pedidaPorId && q.personaId === receta.redactorId;
 }
 
 // Fotos del álbum: borrar solo quien la subió o el admin (editar el pie y
