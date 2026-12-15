@@ -325,17 +325,24 @@ export default function FormPersona({
         </section>
       )}
 
-      {error && <p className="text-coral">{error}</p>}
-      {ok && <p className="text-salvia">✅ Guardado.</p>}
-      <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={guardando} className="boton text-lg px-6">
-          {guardando ? "Guardando…" : modo === "nueva" ? "Añadir a la familia" : "Guardar"}
-        </button>
-        {modo !== "propio" && (
-          <button type="button" onClick={() => router.back()} className="boton-secundario">
-            Cancelar
-          </button>
-        )}
+      {/* Barra de guardar pegada abajo: siempre a mano, sin tener que bajar
+          hasta el final del formulario (en el móvil, encima de la barra de
+          navegación). */}
+      <div className="sticky bottom-24 md:bottom-4 z-30">
+        <div className="card bg-nogaldark/95 p-3 space-y-2 shadow-lg shadow-black/50">
+          {error && <p className="text-coral text-sm">{error}</p>}
+          {ok && <p className="text-salvia text-sm">✅ Guardado.</p>}
+          <div className="flex gap-2">
+            <button type="submit" disabled={guardando} className="boton flex-1 text-lg">
+              {guardando ? "Guardando…" : modo === "nueva" ? "Añadir a la familia" : "💾 Guardar"}
+            </button>
+            {modo !== "propio" && (
+              <button type="button" onClick={() => router.back()} className="boton-secundario">
+                Cancelar
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </form>
   );
