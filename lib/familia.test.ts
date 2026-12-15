@@ -73,6 +73,51 @@ describe("Familia: relaciones", () => {
     // mamá (pareja de su hijo papá) es su nuera
     expect(etiquetas).toEqual(["Pareja", "Hijos", "Nietos", "Yernos y nueras"]);
   });
+  it("ancestros: padres, abuelos, bisabuelos...", () => {
+    // sus padres (hijo1 y la cuñada), sus abuelos y sus bisabuelos, por edad
+    expect(f.ancestros("sobrino1")).toEqual(["abuelo", "otroAbuelo", "abuela", "papa", "mama", "hijo1", "cunada"]);
+    expect(f.ancestros("abuelo")).toEqual([]);
+  });
+
+  it("parentesco visto desde quien mira la ficha", () => {
+    // Tú (hijo2) mirando a tu madre, y tu sobrino mirándola a ella
+    expect(f.parentesco("hijo2", "mama")).toBe("Padre / Madre");
+    expect(f.parentesco("sobrino1", "mama")).toBe("Abuelo / Abuela");
+    expect(f.parentesco("sobrino1", "abuelo")).toBe("Bisabuelo / Bisabuela");
+    expect(f.parentesco("mama", "sobrino1")).toBe("Nieto / Nieta");
+    expect(f.parentesco("abuelo", "sobrino1")).toBe("Bisnieto / Bisnieta");
+    expect(f.parentesco("hijo2", "hija3")).toBe("Hermano / Hermana");
+    expect(f.parentesco("hijo2", "sobrino1")).toBe("Sobrino / Sobrina");
+    expect(f.parentesco("sobrino1", "hijo2")).toBe("Tío / Tía");
+    expect(f.parentesco("sobrino1", "sobrina2")).toBe("Primo / Prima");
+    expect(f.parentesco("hijo2", "cunada")).toBe("Cuñado / Cuñada");
+    expect(f.parentesco("cunada", "papa")).toBe("Suegro / Suegra");
+    expect(f.parentesco("papa", "cunada")).toBe("Yerno / Nuera");
+    expect(f.parentesco("hijo1", "cunada")).toBe("Pareja");
+    expect(f.parentesco("hijo1", "hijo1")).toBe("Eres tú");
+    // el abuelo de la pareja
+    expect(f.parentesco("cunado", "otroAbuelo")).toBe("Abuelo / Abuela de tu pareja");
+    // los padres de mamá y los de papá son consuegros
+    expect(f.parentesco("otroAbuelo", "abuela")).toBe("Consuegro / Consuegra");
+    // alguien que no está en el árbol: sin parentesco
+    expect(f.parentesco("hijo1", "desconocido")).toBe(null);
+  });
+
+  it("a quién se le puede pedir una receta: ancestros, tíos y hermanos", () => {
+    // hijo2: sus abuelos y padres, su tía, y sus hermanos (no la cuñada ni los sobrinos)
+    expect(f.aQuienPuedePedir("hijo2")).toEqual(["abuelo", "otroAbuelo", "abuela", "papa", "mama", "tia", "hijo1", "hija3"]);
+    // la cuñada no tiene padres ni hermanos en el árbol
+    expect(f.aQuienPuedePedir("cunada")).toEqual([]);
+    // sobrino1: padres, abuelos y bisabuelos, y también sus tíos (hijo2,
+    // hija3 y la pareja de hija3), pero no su prima
+    const s = f.aQuienPuedePedir("sobrino1");
+    expect(s).toContain("abuela");
+    expect(s).toContain("hijo2");
+    expect(s).toContain("hija3");
+    expect(s).toContain("cunado");
+    expect(s).not.toContain("sobrina2");
+  });
+
   it("progenitores y abuelos pueden escribir recuerdos de hijos y nietos", () => {
     expect(f.esProgenitorOAbuelo("papa", "hijo1")).toBe(true);
     expect(f.esProgenitorOAbuelo("abuela", "hija3")).toBe(true);

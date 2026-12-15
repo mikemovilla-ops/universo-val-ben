@@ -14,23 +14,30 @@ los emails dados de alta en el árbol (y los admins de `ADMIN_EMAILS`).
   alguien los rellena él mismo, sus padres y sus abuelos.
 - **🎂 Cumpleaños**: si hoy cumple alguien, sale bien grande en la portada
   (con botón para llamarle); debajo, los próximos 45 días.
-- **🍲 Recetas**: cualquiera pide una → *Pedidas* (email a padres y admin).
-  Papá o mamá la empiezan → *Escribiéndose* (se puede guardar a medias).
-  Al terminarla → *Listas* (email a hijos y admin). Primero ingredientes,
-  luego pasos (con foto opcional en cada paso), consejos y más fotos.
-  Buscador por nombre, ingrediente o texto, sin importar tildes.
+- **🍲 Recetas**: cualquiera pide una a una o varias personas, elegidas
+  entre todos sus ancestros, sus tíos (y sus parejas) y sus hermanos
+  (`Familia.aQuienPuedePedir`) →
+  *Pedidas* (email a ellas y al admin). Cualquiera de ellas la empieza →
+  *Escribiéndose* (se puede guardar a medias). Al terminarla → *Listas*
+  (email a quien la pidió y al admin). Cualquiera puede además escribir
+  una receta suya sin que se la pidan. Primero ingredientes, luego pasos
+  (con foto opcional en cada paso), consejos y más fotos. Buscador por
+  nombre, ingrediente o texto, sin importar tildes.
 - **📷 Álbum**: subir varias fotos a la vez con pie, lugar, fecha y
-  personas etiquetadas. Filtro por persona. Las fotos se reducen en el
-  propio móvil antes de subirlas (máx. 2000 px).
+  personas etiquetadas. De la más reciente a la más antigua; filtro por
+  año y por persona. Las fotos se reducen en el propio móvil antes de
+  subirlas (máx. 2000 px).
 - **❓ Ayuda** (`/ayuda`) con instrucciones paso a paso, y un recuadro
   "¿Cómo funciona esto?" en cada sección.
 - **✨ Novedades**: historial en `lib/version.ts` (añadir entrada arriba con
   cada cambio visible); pop-up al entrar tras una actualización.
 
-Roles (en la ficha de cada persona, los pone el admin): **Padre/Madre**
-(escriben recetas), **Hijo/Hija** (piden recetas, reciben el aviso de
-lista), **Resto de la familia** (ven todo y suben fotos). El admin
-(`ADMIN_EMAILS`) además añade/quita personas y edita relaciones.
+Permisos: casi todo depende del árbol, no de un rol. Las recetas las
+escribe a quien se le piden; los hitos y anécdotas de alguien, él mismo,
+sus padres y sus abuelos; cualquiera sube fotos. El "Parentesco" de cada
+ficha (Padre/Madre, Hijo/Hija, Resto de la familia) sale en su carnet y
+solo decide quién escribe las recetas antiguas pedidas sin destinatario.
+El admin (`ADMIN_EMAILS`) además añade/quita personas y edita relaciones.
 
 Stack, igual que el resto de apps de Valdun: Next.js 14 (App Router) +
 Prisma + Postgres (Neon) + NextAuth (Google) + Vercel (Blob para fotos) +

@@ -177,6 +177,97 @@ export class Familia {
     return grupos.filter((g) => g.ids.length > 0);
   }
 
+  // Todos los ancestros: padres, abuelos, bisabuelos... (sin límite de
+  // generaciones), de mayor a menor edad.
+  ancestros(id: string): string[] {
+    const res = new Set<string>();
+    const pendientes = [...this.progenitores(id)];
+    while (pendientes.length) {
+      const p = pendientes.pop()!;
+      if (res.has(p) || p === id) continue;
+      res.add(p);
+      pendientes.push(...this.progenitores(p));
+    }
+    return this.ordenar(res);
+  }
+
+  // Cuántas generaciones hay de `desde` hasta su ancestro `hacia` (1 =
+  // padre/madre, 2 = abuelo/a, 3 = bisabuelo/a...), o null si no lo es.
+  generacionesHastaAncestro(desde: string, hacia: string): number | null {
+    let nivel = [desde];
+    const vistos = new Set<string>([desde]);
+    for (let n = 1; n <= 12 && nivel.length; n++) {
+      const siguiente: string[] = [];
+      for (const id of nivel) {
+        for (const p of this.progenitores(id)) {
+          if (p === hacia) return n;
+          if (!vistos.has(p)) {
+            vistos.add(p);
+            siguiente.push(p);
+          }
+        }
+      }
+      nivel = siguiente;
+    }
+    return null;
+  }
+
+  // Qué es `hacia` para `desde`, en palabras ("Abuelo / Abuela",
+  // "Cuñado / Cuñada"...). Sin saber si cada uno es hombre o mujer, se
+  // ponen las dos formas. null si no hay un parentesco con nombre.
+  parentesco(desde: string, hacia: string): string | null {
+    if (desde === hacia) return "Eres tú";
+    if (this.pareja(desde) === hacia) return "Pareja";
+
+    const arriba = this.generacionesHastaAncestro(desde, hacia);
+    const ANCESTROS = ["Padre / Madre", "Abuelo / Abuela", "Bisabuelo / Bisabuela", "Tatarabuelo / Tatarabuela"];
+    if (arriba !== null) return ANCESTROS[arriba - 1] ?? "Antepasado / Antepasada";
+
+    const abajo = this.generacionesHastaAncestro(hacia, desde);
+    const DESCENDIENTES = ["Hijo / Hija", "Nieto / Nieta", "Bisnieto / Bisnieta", "Tataranieto / Tataranieta"];
+    if (abajo !== null) return DESCENDIENTES[abajo - 1] ?? "Descendiente";
+
+    if (this.hermanos(desde).includes(hacia)) return "Hermano / Hermana";
+    if (this.tios(desde).includes(hacia)) return "Tío / Tía";
+    if (this.sobrinos(desde).includes(hacia)) return "Sobrino / Sobrina";
+    if (this.primos(desde).includes(hacia)) return "Primo / Prima";
+    if (this.cunados(desde).includes(hacia)) return "Cuñado / Cuñada";
+    if (this.suegros(desde).includes(hacia)) return "Suegro / Suegra";
+    if (this.yernosNueras(desde).includes(hacia)) return "Yerno / Nuera";
+
+    // Padres de la pareja de un hijo
+    const consuegros = this.hijos(desde)
+      .map((h) => this.pareja(h))
+      .filter((x): x is string => !!x)
+      .flatMap((p) => this.progenitores(p));
+    if (consuegros.includes(hacia)) return "Consuegro / Consuegra";
+
+    // Abuelos de la pareja, hermanos de los abuelos...
+    const pareja = this.pareja(desde);
+    if (pareja) {
+      const deLaPareja = this.generacionesHastaAncestro(pareja, hacia);
+      if (deLaPareja === 2) return "Abuelo / Abuela de tu pareja";
+    }
+    const hermanosAbuelos = this.abuelos(desde).flatMap((a) => this.hermanos(a));
+    if (hermanosAbuelos.includes(hacia)) return "Tío abuelo / Tía abuela";
+    const nietosHermanos = this.hermanos(desde).flatMap((h) => this.nietos(h));
+    if (nietosHermanos.includes(hacia)) return "Sobrino nieto / Sobrina nieta";
+
+    return null;
+  }
+
+  // A quién le puede pedir una receta: a todos sus ancestros (padres,
+  // abuelos, bisabuelos...), a sus tíos (hermanos de sus padres y sus
+  // parejas) y a sus hermanos. En ese orden, y en cada grupo de mayor a
+  // menor.
+  aQuienPuedePedir(id: string): string[] {
+    const res: string[] = [];
+    for (const x of [...this.ancestros(id), ...this.tios(id), ...this.hermanos(id)]) {
+      if (x !== id && !res.includes(x)) res.push(x);
+    }
+    return res;
+  }
+
   // ¿Es `ancestro` progenitor o abuelo de `id`? (para dejarle rellenar
   // hitos y recuerdos de sus hijos y nietos).
   esProgenitorOAbuelo(ancestro: string, id: string): boolean {

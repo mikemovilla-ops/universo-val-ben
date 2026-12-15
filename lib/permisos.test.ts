@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { Familia } from "@/lib/familia";
 import {
   puedeBorrarReceta,
+  puedeEscribirReceta,
+  puedeEscribirRecetaNueva,
   puedeEscribirRecuerdos,
-  puedeRedactarRecetas,
+  puedePedirRecetas,
   type Quien,
 } from "@/lib/permisos";
 
@@ -34,14 +36,45 @@ describe("puedeEscribirRecuerdos", () => {
 });
 
 describe("recetas", () => {
-  it("solo padres y admin redactan", () => {
-    expect(puedeRedactarRecetas(q("papa", "PADRE"))).toBe(true);
-    expect(puedeRedactarRecetas(q("hijo", "HIJO"))).toBe(false);
-    expect(puedeRedactarRecetas(q(null, null, true))).toBe(true);
+  const pedida = (destinatarios: string[], extra: Partial<{ estado: string; redactorId: string | null }> = {}) => ({
+    estado: "PEDIDA",
+    pedidaPorId: "nieto",
+    redactorId: null,
+    destinatarios,
+    ...extra,
   });
-  it("quien la pidió la puede borrar solo mientras nadie la ha empezado", () => {
-    expect(puedeBorrarReceta(q("hijo", "HIJO"), { estado: "PEDIDA", pedidaPorId: "hijo" })).toBe(true);
-    expect(puedeBorrarReceta(q("hijo", "HIJO"), { estado: "EN_CURSO", pedidaPorId: "hijo" })).toBe(false);
-    expect(puedeBorrarReceta(q("tio"), { estado: "PEDIDA", pedidaPorId: "hijo" })).toBe(false);
+
+  it("la escriben a quienes se la pidieron (y nadie más, salvo el admin)", () => {
+    const r = pedida(["papa", "hijo"]);
+    expect(puedeEscribirReceta(q("papa", "PADRE"), r)).toBe(true);
+    expect(puedeEscribirReceta(q("hijo", "HIJO"), r)).toBe(true);
+    expect(puedeEscribirReceta(q("tio"), r)).toBe(false);
+    // ser "padre" no basta si no se la han pedido a él
+    expect(puedeEscribirReceta(q("otroPadre", "PADRE"), r)).toBe(false);
+    expect(puedeEscribirReceta(q(null, null, true), r)).toBe(true);
+  });
+
+  it("quien la está escribiendo sigue pudiendo", () => {
+    expect(puedeEscribirReceta(q("tio"), pedida([], { estado: "EN_CURSO", redactorId: "tio" }))).toBe(true);
+  });
+
+  it("recetas antiguas pedidas sin destinatario: las escriben los padres", () => {
+    expect(puedeEscribirReceta(q("papa", "PADRE"), pedida([]))).toBe(true);
+    expect(puedeEscribirReceta(q("hijo", "HIJO"), pedida([]))).toBe(false);
+  });
+
+  it("cualquiera de la familia puede pedir o escribir una nueva", () => {
+    expect(puedePedirRecetas(q("tio"))).toBe(true);
+    expect(puedeEscribirRecetaNueva(q("tio"))).toBe(true);
+    expect(puedeEscribirRecetaNueva(q(null))).toBe(false);
+  });
+
+  it("borrar: quien la pidió mientras nadie la ha empezado; el autor de una no pedida, siempre", () => {
+    expect(puedeBorrarReceta(q("nieto"), pedida(["papa"]))).toBe(true);
+    expect(puedeBorrarReceta(q("nieto"), pedida(["papa"], { estado: "EN_CURSO" }))).toBe(false);
+    expect(puedeBorrarReceta(q("papa", "PADRE"), pedida(["papa"]))).toBe(false);
+    const propia = { estado: "LISTA", pedidaPorId: null, redactorId: "tio", destinatarios: [] };
+    expect(puedeBorrarReceta(q("tio"), propia)).toBe(true);
+    expect(puedeBorrarReceta(q("papa", "PADRE"), propia)).toBe(false);
   });
 });

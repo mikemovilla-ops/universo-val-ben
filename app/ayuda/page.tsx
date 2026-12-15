@@ -111,21 +111,26 @@ export default function Ayuda() {
         <p>Las recetas pasan por tres listas:</p>
         <ul className="space-y-1.5">
           <li>📋 <strong>Pedidas</strong>: alguien la ha pedido y nadie la ha empezado.</li>
-          <li>✍️ <strong>Escribiéndose</strong>: papá o mamá la está escribiendo.</li>
+          <li>✍️ <strong>Escribiéndose</strong>: alguien a quien se la pidieron la está escribiendo.</li>
           <li>✅ <strong>Listas</strong>: terminada, lista para cocinar.</li>
         </ul>
-        <h3 className="font-display text-lg pt-2">Para pedir una receta (hijos)</h3>
+        <h3 className="font-display text-lg pt-2">Para pedir una receta</h3>
         <Pasos>
           <li>
             Ve a <strong>Recetas</strong> y pulsa <strong>«Pedir una receta»</strong>.
           </li>
           <li>Escribe qué receta quieres y, si quieres, algún detalle.</li>
-          <li>Papá y mamá reciben un email. Cuando la terminen, te llega otro a ti.</li>
+          <li>
+            En <strong>«¿A quién se la pides?»</strong> toca a una o a varias personas. Se le puede pedir a tus padres,
+            abuelos y bisabuelos, a tus tíos y a tus hermanos.
+          </li>
+          <li>Les llega un email. La puede escribir cualquiera de ellos, y cuando esté lista te llega otro a ti.</li>
         </Pasos>
-        <h3 className="font-display text-lg pt-2">Para escribir una receta (papá y mamá)</h3>
+        <h3 className="font-display text-lg pt-2">Si te piden una receta a ti</h3>
         <Pasos>
           <li>
-            Ve a <strong>Recetas</strong>: verás primero las <strong>Pedidas</strong>. Toca la que quieras.
+            Ve a <strong>Recetas</strong>: verás primero las <strong>Pedidas</strong>, con las tuyas arriba y marcadas{" "}
+            <strong>«Para ti»</strong>. Toca la que quieras.
           </li>
           <li>
             Pulsa <strong>«Empezar a escribirla»</strong>.
@@ -147,7 +152,7 @@ export default function Ayuda() {
           </li>
         </Pasos>
         <p>
-          También podéis escribir una receta que nadie ha pedido con <strong>«Escribir una receta nueva»</strong>.
+          Cualquiera puede compartir una receta suya sin que se la pidan con <strong>«Escribir una receta nueva»</strong>.
         </p>
         <h3 className="font-display text-lg pt-2">🔍 Buscar</h3>
         <p>
@@ -171,8 +176,10 @@ export default function Ayuda() {
           </li>
         </Pasos>
         <p>
-          Las personas etiquetadas tienen la foto en su ficha. Para ver solo las fotos de alguien, usa{" "}
-          <strong>«Ver solo las fotos de alguien»</strong>. Si se te olvidó etiquetar a alguien, abre la foto y pulsa{" "}
+          Las fotos salen de la más reciente a la más antigua (según la fecha que se puso al subirlas). Para ir a un año
+          concreto, tócalo en la <strong>fila de años</strong> que hay encima de las fotos (si hay muchos, desliza la fila
+          de lado). Las personas etiquetadas tienen la foto en su ficha. Para ver solo las fotos de alguien, usa{" "}
+          <strong>«Ver solo las fotos de alguien»</strong> (se puede combinar con el año). Si se te olvidó etiquetar a alguien, abre la foto y pulsa{" "}
           <strong>«Editar / etiquetar»</strong>.
         </p>
       </Seccion>

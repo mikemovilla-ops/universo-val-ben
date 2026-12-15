@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requireViewer } from "@/lib/sesion";
+import { cargarFamilia, requireViewer } from "@/lib/sesion";
 import { nombreMostrado } from "@/lib/familia";
 import { formatFechaInstante } from "@/lib/fechas";
 import { coincideBusqueda, ESTADOS_RECETA, esEstadoReceta, type EstadoRecetaTipo } from "@/lib/recetas";
-import { puedePedirRecetas, puedeRedactarRecetas } from "@/lib/permisos";
+import { puedeEscribirReceta, puedeEscribirRecetaNueva, puedePedirRecetas } from "@/lib/permisos";
 import AyudaRapida from "@/components/AyudaRapida";
 import NuevaReceta from "@/components/NuevaReceta";
 import EtiquetaEstado from "@/components/EtiquetaEstado";
@@ -14,29 +14,54 @@ export const dynamic = "force-dynamic";
 
 export default async function Recetas({ searchParams }: { searchParams: { estado?: string; q?: string } }) {
   const v = await requireViewer();
-  const redacta = puedeRedactarRecetas(v);
   const q = (searchParams.q ?? "").trim();
 
   // Son como mucho unos cientos: se cargan todas y se filtra aquí, para
   // poder buscar sin que importen las tildes (ver coincideBusqueda).
-  const todas = await prisma.receta.findMany({
-    orderBy: { updatedAt: "desc" },
-    include: {
-      pedidaPor: { select: { nombre: true, apodo: true } },
-      redactor: { select: { nombre: true, apodo: true } },
-      ingredientes: { select: { nombre: true } },
-      pasos: q ? { select: { texto: true } } : false,
-    },
-  });
+  const [todas, familia, personas] = await Promise.all([
+    prisma.receta.findMany({
+      orderBy: { updatedAt: "desc" },
+      include: {
+        pedidaPor: { select: { nombre: true, apodo: true } },
+        redactor: { select: { nombre: true, apodo: true } },
+        destinatarios: { select: { id: true, nombre: true, apodo: true } },
+        ingredientes: { select: { nombre: true } },
+        pasos: q ? { select: { texto: true } } : false,
+      },
+    }),
+    cargarFamilia(),
+    prisma.persona.findMany({ select: { id: true, nombre: true, apodo: true, fotoUrl: true } }),
+  ]);
+
+  // A quién le puedes pedir una receta: hermanos y ancestros (un admin que
+  // no está en el árbol, a cualquiera).
+  const porId = new Map(personas.map((p) => [p.id, p]));
+  const posibles = (v.personaId ? familia.aQuienPuedePedir(v.personaId) : personas.map((p) => p.id))
+    .map((id) => porId.get(id))
+    .filter((p): p is NonNullable<typeof p> => !!p)
+    .map((p) => ({ id: p.id, nombre: nombreMostrado(p), fotoUrl: p.fotoUrl }));
+
+  // Pedidas que te toca escribir a ti
+  const paraMi = (r: (typeof todas)[number]) =>
+    r.estado === "PEDIDA" &&
+    !!v.personaId &&
+    puedeEscribirReceta(
+      { ...v, isAdmin: false },
+      { ...r, destinatarios: r.destinatarios.map((d) => d.id) }
+    );
+  const pedidasParaMi = todas.filter(paraMi).length;
 
   const cuenta = (e: EstadoRecetaTipo) => todas.filter((r) => r.estado === e).length;
-  // Por defecto: a papá y mamá les sale primero lo pedido (si hay algo), al
-  // resto las listas.
+  // Por defecto: si te han pedido alguna, primero las pedidas; si no, las
+  // listas.
   const estado: EstadoRecetaTipo = esEstadoReceta(searchParams.estado)
     ? searchParams.estado
-    : redacta && cuenta("PEDIDA") > 0
+    : pedidasParaMi > 0
       ? "PEDIDA"
       : "LISTA";
+  const listaYa = (xs: typeof todas) =>
+    // Dentro de "Pedidas", primero las tuyas
+    [...xs].sort((a, b) => Number(paraMi(b)) - Number(paraMi(a)));
 
   const visibles = q
     ? todas.filter((r) =>
@@ -51,7 +76,7 @@ export default async function Recetas({ searchParams }: { searchParams: { estado
           q
         )
       )
-    : todas.filter((r) => r.estado === estado);
+    : listaYa(todas.filter((r) => r.estado === estado));
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
@@ -60,15 +85,23 @@ export default async function Recetas({ searchParams }: { searchParams: { estado
       <AyudaRapida
         ancla="recetas"
         pasos={[
-          <>Los hijos piden una receta con <strong>«Pedir una receta»</strong>. Va a la lista de <strong>Pedidas</strong>.</>,
-          <>Papá o mamá entran en una pedida y pulsan <strong>«Empezar a escribirla»</strong>: pasa a <strong>Escribiéndose</strong>.</>,
+          <>Pide una receta con <strong>«Pedir una receta»</strong> y elige a quién se la pides: a tus padres, abuelos, tíos, hermanos… Va a la lista de <strong>Pedidas</strong>.</>,
+          <>Si te piden una a ti, te sale arriba marcada <strong>«Para ti»</strong>. Entra y pulsa <strong>«Empezar a escribirla»</strong>: pasa a <strong>Escribiéndose</strong>.</>,
           <>Se escriben primero los ingredientes y luego los pasos. Se puede guardar a medias y seguir otro día.</>,
           <>Al pulsar <strong>«Terminada»</strong> pasa a <strong>Listas</strong> y avisamos por email a quien la pidió.</>,
+          <>¿Quieres compartir una receta tuya sin que te la pidan? <strong>«Escribir una receta nueva»</strong>.</>,
           <>Usa el buscador para encontrar una receta por su nombre o por un ingrediente.</>,
         ]}
       />
 
-      <NuevaReceta puedePedir={puedePedirRecetas(v)} puedeEscribir={redacta} />
+      <NuevaReceta puedePedir={puedePedirRecetas(v)} puedeEscribir={puedeEscribirRecetaNueva(v)} posibles={posibles} />
+
+      {pedidasParaMi > 0 && estado !== "PEDIDA" && !q && (
+        <Link href="/recetas?estado=PEDIDA" className="card block p-4 border-miel/40 hover:bg-corteza">
+          📋 Te han pedido {pedidasParaMi} receta{pedidasParaMi === 1 ? "" : "s"}.{" "}
+          <span className="text-mielbrillante">Verlas →</span>
+        </Link>
+      )}
 
       <form action="/recetas" className="flex gap-2">
         <input
@@ -127,13 +160,23 @@ export default async function Recetas({ searchParams }: { searchParams: { estado
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="font-display text-lg leading-tight">{r.titulo}</h2>
-                  {q && <EtiquetaEstado estado={r.estado} />}
+                  <span className="flex shrink-0 gap-1">
+                    {paraMi(r) && (
+                      <span className="rounded-full bg-miel px-2 py-0.5 text-xs font-semibold text-nogaldark">Para ti</span>
+                    )}
+                    {q && <EtiquetaEstado estado={r.estado} />}
+                  </span>
                 </div>
                 {r.categoria && <p className="text-xs text-crema/50">{r.categoria}</p>}
                 <p className="text-sm text-crema/60">
-                  {r.pedidaPor && <>🙋 Pedida por {nombreMostrado(r.pedidaPor)}</>}
+                  {r.pedidaPor && (
+                    <>
+                      🙋 {nombreMostrado(r.pedidaPor)}
+                      {r.destinatarios.length > 0 && <> se la pide a {r.destinatarios.map(nombreMostrado).join(", ")}</>}
+                    </>
+                  )}
                   {r.pedidaPor && r.redactor && " · "}
-                  {r.redactor && <>✍️ {r.estado === "LISTA" ? "Escrita" : "La escribe"} {nombreMostrado(r.redactor)}</>}
+                  {r.redactor && <>✍️ {r.estado === "LISTA" ? "Escrita por" : "La escribe"} {nombreMostrado(r.redactor)}</>}
                 </p>
                 <p className="text-xs text-crema/35">
                   {r.estado === "PEDIDA"
