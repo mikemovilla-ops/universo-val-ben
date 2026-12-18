@@ -14,7 +14,9 @@ export default async function PaginaFamilia() {
   const v = await requireViewer();
   const personas = await prisma.persona.findMany({ orderBy: { nombre: "asc" } });
   const hoy = hoyMadrid();
-  const ancla = personas.find((p) => p.esNucleo && p.rol === "HIJO")?.id ?? v.personaId;
+  // El árbol se organiza alrededor de uno de los hijos de los 5 (uno de los
+  // 5 que tiene a sus padres en el árbol).
+  const ancla = personas.find((p) => p.esNucleo && (p.progenitor1Id || p.progenitor2Id))?.id ?? v.personaId;
   const nucleo = new Set(personas.filter((p) => p.esNucleo).map((p) => p.id));
   const arbol = colocarArbol(personas, ancla, (id) => nucleo.has(id));
 

@@ -34,9 +34,10 @@ const familia = new Familia([
   n("tio"),
 ]);
 
-const q = (personaId: string | null, rol: Quien["rol"] = "FAMILIAR", isAdmin = false): Quien => ({
+// Para no tocar cada test: "PADRE"/"HIJO" = es de los 5; "FAMILIAR" o null = no
+const q = (personaId: string | null, rol: "PADRE" | "HIJO" | "FAMILIAR" | null = "FAMILIAR", isAdmin = false): Quien => ({
   personaId,
-  rol,
+  esNucleo: rol === "PADRE" || rol === "HIJO",
   isAdmin,
 });
 
@@ -99,9 +100,10 @@ describe("recetas", () => {
     expect(puedeEscribirReceta(q("tio"), pedida([], { estado: "EN_CURSO", redactorId: "tio" }))).toBe(true);
   });
 
-  it("recetas antiguas pedidas sin destinatario: las escriben los padres", () => {
+  it("recetas antiguas pedidas sin destinatario: las escribe cualquiera de los 5", () => {
     expect(puedeEscribirReceta(q("papa", "PADRE"), pedida([]))).toBe(true);
-    expect(puedeEscribirReceta(q("hijo", "HIJO"), pedida([]))).toBe(false);
+    expect(puedeEscribirReceta(q("hijo", "HIJO"), pedida([]))).toBe(true);
+    expect(puedeEscribirReceta(q("tio"), pedida([]))).toBe(false);
   });
 
   it("cualquiera de la familia puede pedir o escribir una nueva", () => {

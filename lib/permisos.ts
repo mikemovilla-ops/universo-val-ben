@@ -5,7 +5,7 @@ import type { Familia } from "@/lib/familia";
 export type Quien = {
   isAdmin: boolean;
   personaId: string | null;
-  rol: "PADRE" | "HIJO" | "FAMILIAR" | null;
+  esNucleo: boolean; // es uno de los 5
 };
 
 // Añadir/borrar personas y cambiar relaciones: solo el admin.
@@ -49,14 +49,14 @@ export type RecetaPermisos = {
 
 // Escribir (empezar, seguir, editar) una receta concreta: aquellos a
 // quienes se la pidieron, quien la está escribiendo o la escribió, y el
-// admin. Las recetas antiguas pedidas sin destinatario las escriben los
-// padres (como antes de poder elegir a quién se pide).
+// admin. Las recetas antiguas pedidas sin destinatario (de antes de poder
+// elegir a quién se pide) las puede escribir cualquiera de los 5.
 export function puedeEscribirReceta(q: Quien, r: RecetaPermisos): boolean {
   if (q.isAdmin) return true;
   if (!q.personaId) return false;
   if (r.destinatarios.includes(q.personaId)) return true;
   if (r.redactorId === q.personaId) return true;
-  return r.destinatarios.length === 0 && !!r.pedidaPorId && q.rol === "PADRE";
+  return r.destinatarios.length === 0 && !!r.pedidaPorId && q.esNucleo;
 }
 
 // Pedir una receta (a sus ancestros, tíos o hermanos) o escribir una nueva sin

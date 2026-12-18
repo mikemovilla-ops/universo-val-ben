@@ -1,10 +1,8 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { COOKIE_VER_COMO, getViewerReal, verComoPermitido } from "@/lib/sesion";
+import { cargarFamilia, COOKIE_VER_COMO, getViewerReal, verComoPermitido } from "@/lib/sesion";
 import { nombreMostrado } from "@/lib/familia";
 import SelectorVerComo from "@/components/SelectorVerComo";
-
-const ROL = { PADRE: "padre/madre", HIJO: "hijo/a", FAMILIAR: "familia" } as const;
 
 // Franja azul arriba del todo, solo para el admin y solo fuera de
 // producción: "Ver como…" cualquier persona del árbol. Mientras se está
@@ -14,12 +12,18 @@ export default async function BarraVerComo() {
   const real = await getViewerReal();
   if (!real?.isAdmin) return null;
 
-  const personas = await prisma.persona.findMany({
-    select: { id: true, nombre: true, apodo: true, rol: true, esNucleo: true },
-  });
+  const [personas, familia] = await Promise.all([
+    prisma.persona.findMany({ select: { id: true, nombre: true, apodo: true, esNucleo: true } }),
+    cargarFamilia(),
+  ]);
+  // Junto al nombre, qué es para ti (si estás en el árbol)
+  const etiqueta = (id: string) => {
+    const pa = real.personaId ? familia.parentesco(real.personaId, id) : null;
+    return pa ? ` (${pa})` : "";
+  };
   const ordenar = (xs: typeof personas) =>
     xs
-      .map((p) => ({ id: p.id, nombre: `${nombreMostrado(p)} (${ROL[p.rol]})` }))
+      .map((p) => ({ id: p.id, nombre: `${nombreMostrado(p)}${etiqueta(p.id)}` }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   const grupos = [
     { titulo: "Los 5", personas: ordenar(personas.filter((p) => p.esNucleo && p.id !== real.personaId)) },

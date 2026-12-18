@@ -27,12 +27,12 @@ export function numeroCarnet(id: string, nacimiento: Date | null): string {
 
 // Las dos líneas de abajo del carnet:
 //   IDVALBEN<<APELLIDO<APELLIDO<<NOMBRE<<<
-//   AAMMDD<P<ROL<<<<<<<<<<<<<<<<<<<<<<
+//   AAMMDD<ESP<NUCLEO<<<<<<<<<<<<<<<<<  (FAMILIA si no es de los 5)
 export function lineasMRZ(p: {
   nombre: string;
   apellidos: string | null;
   fechaNacimiento: Date | null;
-  rol: "PADRE" | "HIJO" | "FAMILIAR";
+  esNucleo: boolean;
 }): [string, string] {
   const apellidos = p.apellidos ? aMRZ(p.apellidos) : "";
   const linea1 = rellenar(`IDVALBEN<<${apellidos}${apellidos ? "<<" : ""}${aMRZ(p.nombre)}`);
@@ -40,7 +40,6 @@ export function lineasMRZ(p: {
   const aammdd = f
     ? `${String(f.getUTCFullYear()).slice(2)}${String(f.getUTCMonth() + 1).padStart(2, "0")}${String(f.getUTCDate()).padStart(2, "0")}`
     : "<<<<<<";
-  const rol = { PADRE: "PROGENITOR", HIJO: "HIJO", FAMILIAR: "FAMILIA" }[p.rol];
-  const linea2 = rellenar(`${aammdd}<ESP<${rol}`);
+  const linea2 = rellenar(`${aammdd}<ESP<${p.esNucleo ? "NUCLEO" : "FAMILIA"}`);
   return [linea1, linea2];
 }

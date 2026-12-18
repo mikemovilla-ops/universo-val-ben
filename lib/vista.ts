@@ -16,7 +16,6 @@ export function valoresDePersona(p: Persona): ValoresPersona {
     lugarNacimiento: p.lugarNacimiento ?? "",
     fotoUrl: p.fotoUrl,
     sobreMi: p.sobreMi ?? "",
-    rol: p.rol,
     esNucleo: p.esNucleo,
     avisosEmail: p.avisosEmail,
     emailAvisos: p.emailAvisos ?? "",

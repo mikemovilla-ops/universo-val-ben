@@ -45,7 +45,7 @@ export default async function Inicio() {
             estado: "PEDIDA",
             OR: [
               { destinatarios: { some: { id: v.personaId } } },
-              ...(v.rol === "PADRE" ? [{ destinatarios: { none: {} } }] : []),
+              ...(v.esNucleo ? [{ destinatarios: { none: {} } }] : []),
             ],
           },
         })

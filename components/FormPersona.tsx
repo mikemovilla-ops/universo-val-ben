@@ -16,7 +16,6 @@ export type ValoresPersona = {
   lugarNacimiento: string;
   fotoUrl: string | null;
   sobreMi: string;
-  rol: "PADRE" | "HIJO" | "FAMILIAR";
   esNucleo: boolean;
   avisosEmail: boolean;
   emailAvisos: string;
@@ -37,7 +36,6 @@ export const VALORES_VACIOS: ValoresPersona = {
   lugarNacimiento: "",
   fotoUrl: null,
   sobreMi: "",
-  rol: "FAMILIAR",
   esNucleo: false,
   avisosEmail: true,
   emailAvisos: "",
@@ -46,12 +44,6 @@ export const VALORES_VACIOS: ValoresPersona = {
   parejaId: "",
   casados: false,
 };
-
-const ROLES = [
-  { valor: "PADRE", titulo: "Padre / Madre", ayuda: "El padre o la madre de los 5." },
-  { valor: "HIJO", titulo: "Hijo / Hija", ayuda: "Uno de los hijos de los 5." },
-  { valor: "FAMILIAR", titulo: "Resto de la familia", ayuda: "Cuñados, sobrinos, abuelos, tíos…" },
-] as const;
 
 // Formulario de una persona. Tres modos:
 //  - "nueva": el admin da de alta a alguien.
@@ -102,7 +94,6 @@ export default function FormPersona({
           apellidos: v.apellidos,
           email: v.email,
           fechaFallecimiento: v.fechaFallecimiento,
-          rol: v.rol,
           esNucleo: v.esNucleo,
           progenitor1Id: v.progenitor1Id,
           progenitor2Id: v.progenitor2Id,
@@ -291,24 +282,6 @@ export default function FormPersona({
               Con este email podrá entrar en la app. Déjalo vacío si no va a entrar (abuelos, niños…).
             </span>
           </label>
-          <fieldset className="space-y-2">
-            <legend className="etiqueta-campo">Parentesco (sale en su carnet)</legend>
-            {ROLES.map((r) => (
-              <label key={r.valor} className="flex items-start gap-3 rounded-xl border border-crema/10 p-3">
-                <input
-                  type="radio"
-                  name="rol"
-                  className="mt-1 h-5 w-5 accent-miel"
-                  checked={v.rol === r.valor}
-                  onChange={() => set("rol", r.valor)}
-                />
-                <span>
-                  {r.titulo}
-                  <span className="block text-xs text-crema/50">{r.ayuda}</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
         </section>
       )}
 
