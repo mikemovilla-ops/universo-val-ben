@@ -124,6 +124,9 @@ model Persona {
   parejaId String?
   pareja   Persona?  @relation("Pareja", fields: [parejaId], references: [id], onDelete: SetNull)
   parejaDe Persona[] @relation("Pareja")
+  // ¿Está casado/a con su pareja? Se guarda igual en los dos (lo mantiene
+  // la API, como la pareja). En el árbol: anillos si sí, ♥ si no.
+  casados  Boolean   @default(false)
 
   hitos             Hito[]     @relation("HitosDe")
   hitosEscritos     Hito[]     @relation("HitosAutor")

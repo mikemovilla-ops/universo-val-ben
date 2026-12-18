@@ -11,7 +11,40 @@ export type TarjetaArbol = {
   esNucleo: boolean;
   cumpleHoy: boolean;
   fallecido: boolean;
+  casado: boolean; // casado/a con su pareja: anillos en vez de ♥
 };
+
+// Dos anillos dorados entrelazados (para las parejas casadas), dentro de un
+// medallón burdeos con borde blanco: el dorado sobre el fondo crema del
+// árbol casi no se veía. El anillo izquierdo pasa por encima del derecho
+// arriba y por debajo abajo: se dibujan los dos enteros y luego se repinta
+// el trocito de arriba del izquierdo.
+export const LADO_ANILLOS = 40;
+function Anillos() {
+  return (
+    <span
+      className="flex items-center justify-center rounded-full bg-burdeos shadow-md shadow-black/30 ring-2 ring-white"
+      style={{ width: LADO_ANILLOS, height: LADO_ANILLOS }}
+    >
+      <svg viewBox="0 0 32 26" width={28} height={23} aria-hidden>
+        <defs>
+          <linearGradient id="oro-anillos" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FFF1A8" />
+            <stop offset="45%" stopColor="#F2C94C" />
+            <stop offset="100%" stopColor="#C9971C" />
+          </linearGradient>
+        </defs>
+        <g fill="none" stroke="url(#oro-anillos)" strokeWidth={3.4} strokeLinecap="round">
+          <circle cx="11" cy="13" r="8.5" />
+          <circle cx="21" cy="13" r="8.5" />
+          <path d="M13.2 4.79 A8.5 8.5 0 0 1 17.96 8.12" />
+        </g>
+        {/* brillo de la piedra */}
+        <path d="M21 2.2 l1.4 1.8 -1.4 1.8 -1.4 -1.8 z" fill="#FFFFFF" />
+      </svg>
+    </span>
+  );
+}
 
 const BURDEOS = "#7F0A1E";
 
@@ -269,14 +302,20 @@ export default function ArbolFamiliar({
               .map((u) => {
                 const primera = posPorId.get(u.ids[0])!;
                 const lado = u.ids.some((id) => porId.get(id)?.esNucleo) ? 84 : 64;
+                const casados = u.ids.some((id) => porId.get(id)?.casado);
                 return (
                   <span
                     key={u.ids.join("-")}
                     aria-hidden
+                    title={casados ? "Casados" : "Pareja"}
                     className="absolute -translate-x-1/2 select-none text-3xl leading-none text-burdeos drop-shadow"
-                    style={{ left: primera.x + primera.ancho + M.separacionPareja / 2, top: u.fila * M.altoFila + lado / 2 - 15 }}
+                    style={{
+                      left: primera.x + primera.ancho + M.separacionPareja / 2,
+                      // centrado a la altura del centro de las fotos (el ♥ mide ~30 px)
+                      top: u.fila * M.altoFila + lado / 2 - (casados ? LADO_ANILLOS / 2 : 15),
+                    }}
                   >
-                    ♥
+                    {casados ? <Anillos /> : "♥"}
                   </span>
                 );
               })}
