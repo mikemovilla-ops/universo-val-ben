@@ -3,8 +3,6 @@ import { deYMD } from "@/lib/fechas";
 
 type Tx = Omit<PrismaClient, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 
-const ROLES = ["PADRE", "HIJO", "FAMILIAR"] as const;
-
 function texto(v: unknown, max = 200): string | null {
   if (typeof v !== "string") return null;
   const t = v.trim().slice(0, max);
@@ -23,8 +21,8 @@ export type DatosPersona = {
 };
 
 // Lee lo que manda el formulario de una persona. Cada uno puede cambiar sus
-// datos de contacto, foto y "sobre mí"; el nombre, el email de acceso, el
-// rol y las relaciones solo el admin. Los campos que no vienen en el body
+// datos de contacto, foto y "sobre mí"; el nombre, el email de acceso y las
+// relaciones solo el admin. Los campos que no vienen en el body
 // no se tocan.
 export function leerDatosPersona(
   body: Record<string, unknown>,
@@ -59,10 +57,6 @@ export function leerDatosPersona(
       const e = texto(body.email, 200)?.toLowerCase() ?? null;
       if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return { datos, error: "El email no es válido." };
       datos.email = e;
-    }
-    if (tiene("rol")) {
-      if (!ROLES.includes(body.rol as (typeof ROLES)[number])) return { datos, error: "Rol no válido." };
-      datos.rol = body.rol as (typeof ROLES)[number];
     }
     if (tiene("esNucleo")) datos.esNucleo = body.esNucleo === true;
     if (tiene("fechaFallecimiento")) datos.fechaFallecimiento = deYMD(body.fechaFallecimiento as string);

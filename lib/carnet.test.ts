@@ -12,17 +12,17 @@ describe("carnet", () => {
       nombre: "Miguel Ángel",
       apellidos: "Valdunquillo Lozano",
       fechaNacimiento: new Date("1958-03-07T00:00:00Z"),
-      rol: "PADRE",
+      esNucleo: true,
     });
     expect(l1).toHaveLength(30);
     expect(l1.startsWith("IDVALBEN<<VALDUNQUILLO<LOZANO<")).toBe(true);
-    expect(l2).toBe("580307<ESP<PROGENITOR<<<<<<<<<");
+    expect(l2).toBe("580307<ESP<NUCLEO<<<<<<<<<<<<<");
   });
 
   it("sin apellidos ni fecha", () => {
-    const [l1, l2] = lineasMRZ({ nombre: "Ana", apellidos: null, fechaNacimiento: null, rol: "HIJO" });
+    const [l1, l2] = lineasMRZ({ nombre: "Ana", apellidos: null, fechaNacimiento: null, esNucleo: false });
     expect(l1).toBe("IDVALBEN<<ANA<<<<<<<<<<<<<<<<<");
-    expect(l2.startsWith("<<<<<<<ESP<HIJO")).toBe(true);
+    expect(l2.startsWith("<<<<<<<ESP<FAMILIA")).toBe(true);
   });
 
   it("número de documento estable", () => {

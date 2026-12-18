@@ -37,9 +37,10 @@ los emails dados de alta en el árbol (y los admins de `ADMIN_EMAILS`).
 Permisos: casi todo depende del árbol, no de un rol. Las recetas las
 escribe a quien se le piden; los hitos de alguien, él mismo, sus
 ancestros, tíos y hermanos; las anécdotas, cualquiera; cualquiera sube
-fotos. El "Parentesco" de cada
-ficha (Padre/Madre, Hijo/Hija, Resto de la familia) sale en su carnet y
-solo decide quién escribe las recetas antiguas pedidas sin destinatario.
+fotos. El parentesco del carnet se calcula con el árbol según quién lo
+mira. Lo único que se marca a mano es "uno de los 5" (`esNucleo`): salen
+destacados y pueden escribir las recetas antiguas pedidas sin
+destinatario. La columna `rol` de la base de datos ya no se usa.
 El admin (`ADMIN_EMAILS`) además añade/quita personas y edita relaciones.
 
 Stack, igual que el resto de apps de Valdun: Next.js 14 (App Router) +

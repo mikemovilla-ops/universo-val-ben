@@ -26,7 +26,6 @@ export default function CarnetFamilia({
     fechaNacimiento: Date | null;
     fechaFallecimiento: Date | null;
     lugarNacimiento: string | null;
-    rol: "PADRE" | "HIJO" | "FAMILIAR";
     esNucleo: boolean;
     createdAt: Date;
   };

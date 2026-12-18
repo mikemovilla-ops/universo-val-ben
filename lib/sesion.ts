@@ -31,7 +31,7 @@ export async function getViewerReal(): Promise<Viewer | null> {
     email: session.user.email ?? null,
     isAdmin: session.user.isAdmin,
     personaId: session.user.personaId,
-    rol: session.user.rol,
+    esNucleo: session.user.esNucleo,
     nombre: session.user.nombreFamilia ?? session.user.name ?? "",
   };
 }
@@ -47,7 +47,7 @@ export async function getViewer(): Promise<Viewer | null> {
   if (!id) return real;
   const p = await prisma.persona.findUnique({
     where: { id },
-    select: { id: true, rol: true, nombre: true, apodo: true, email: true },
+    select: { id: true, esNucleo: true, nombre: true, apodo: true, email: true },
   });
   if (!p) return real;
   return {
@@ -55,7 +55,7 @@ export async function getViewer(): Promise<Viewer | null> {
     email: p.email,
     isAdmin: false,
     personaId: p.id,
-    rol: p.rol,
+    esNucleo: p.esNucleo,
     nombre: nombreMostrado(p),
   };
 }

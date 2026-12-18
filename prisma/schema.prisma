@@ -14,13 +14,11 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-// Parentesco dentro de la familia (sale en el carnet de cada uno):
-// PADRE: padre o madre de los 5. HIJO: uno de los hijos. FAMILIAR: el resto
-// (cuñados, sobrinos, tíos...). Casi nada depende ya de esto: quién escribe
-// una receta lo decide quien la pide (a sus hermanos o ancestros), y los
-// hitos y recuerdos de alguien los rellenan él, sus padres y sus abuelos.
-// Solo queda como respaldo para recetas antiguas pedidas sin destinatario
-// (esas las escriben los PADRE).
+// YA NO SE USA (desde 2026-12-18 no está en el formulario ni en ningún
+// permiso): era el "parentesco" fijo de cada persona (PADRE / HIJO /
+// FAMILIAR). Ahora el parentesco se calcula con el árbol según quién mira
+// (Familia.parentesco) y lo que importa es esNucleo. Se deja la columna para
+// no tener que migrar datos; las personas nuevas quedan en FAMILIAR.
 enum RolFamilia {
   PADRE
   HIJO

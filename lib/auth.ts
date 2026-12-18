@@ -38,13 +38,13 @@ export const authOptions: AuthOptions = {
         const persona = email
           ? await prisma.persona.findUnique({
               where: { email },
-              select: { id: true, rol: true, nombre: true, apodo: true },
+              select: { id: true, esNucleo: true, nombre: true, apodo: true },
             })
           : null;
         session.user.id = user.id;
         session.user.isAdmin = esEmailAdmin(email);
         session.user.personaId = persona?.id ?? null;
-        session.user.rol = persona?.rol ?? null;
+        session.user.esNucleo = persona?.esNucleo ?? false;
         session.user.nombreFamilia = persona ? persona.apodo?.trim() || persona.nombre : null;
       }
       return session;
