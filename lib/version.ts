@@ -33,7 +33,7 @@ export const HISTORIAL_VERSIONES: EntradaVersion[] = [
     hito: true,
     cambios: [
       "🎉 Primera versión de Universo Val-Ben, la app de la familia.",
-      "🌳 Familia: el árbol con todos, sobre la silueta de un árbol. Cada uno en un retrato redondo con su nombre en una cinta, las parejas unidas por un ♥ y justo encima de sus hijos. Los 5, más grandes y en burdeos. En el móvil se desliza de lado.",
+      "🌳 Familia: el árbol con todos, sobre la silueta de un árbol. Cada uno en un retrato redondo con su nombre en una cinta, las parejas unidas por un ♥ (o por unos anillos, si están casados) y justo encima de sus hijos. Los 5, más grandes y en burdeos. En el móvil se desliza de lado.",
       "🔍 Debajo del árbol, todos por orden alfabético, con un buscador (por nombre, apellido o mote; da igual poner tildes).",
       "🪪 La ficha de cada uno empieza con su «Documento Nacional de Familia», como un DNI: foto, nombre, apellidos, mote, nacimiento, edad y qué es para ti (tu abuela, tu primo, tu cuñada…). Debajo, en apartados que se pliegan y despliegan: contacto (con botón para llamar o escribir por WhatsApp, y a qué correo le llegan los avisos si no es el de siempre), su familia, hitos, anécdotas, curiosidades y las fotos en las que sale.",
       "⭐ Hitos ya preparados para rellenar (primera palabra, cuándo aprendió a nadar, a montar en bici…) y los que queráis añadir. Los rellenan cada uno, sus padres, abuelos, tíos y hermanos. Y una anécdota o curiosidad la puede contar cualquiera, en la ficha de cualquiera.",

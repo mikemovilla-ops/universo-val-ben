@@ -71,7 +71,7 @@ export default function Ayuda() {
       </Seccion>
 
       <Seccion id="familia" titulo="🌳 Familia">
-        <p>Aquí está el árbol con todos: arriba los mayores y abajo los pequeños. Las líneas unen a padres con hijos y el ♥ a las parejas.</p>
+        <p>Aquí está el árbol con todos: arriba los mayores y abajo los pequeños. Las líneas unen a padres con hijos; entre las parejas sale un ♥, o unos anillos 💍 si están casados.</p>
         <Pasos>
           <li>Toca a cualquiera para ver su <strong>ficha</strong>: fecha de nacimiento, teléfono, su familia, hitos, anécdotas y las fotos en las que sale.</li>
           <li>

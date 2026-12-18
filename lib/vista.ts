@@ -23,6 +23,7 @@ export function valoresDePersona(p: Persona): ValoresPersona {
     progenitor1Id: p.progenitor1Id ?? "",
     progenitor2Id: p.progenitor2Id ?? "",
     parejaId: p.parejaId ?? "",
+    casados: p.casados,
   };
 }
 

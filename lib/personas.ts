@@ -18,6 +18,7 @@ function idONull(v: unknown): string | null {
 export type DatosPersona = {
   datos: Prisma.PersonaUncheckedUpdateInput;
   parejaId?: string | null; // undefined = no tocar
+  casados?: boolean; // undefined = no tocar
   error?: string;
 };
 
@@ -45,7 +46,9 @@ export function leerDatosPersona(
   }
 
   let parejaId: string | null | undefined;
+  let casados: boolean | undefined;
   if (admin) {
+    if (tiene("casados")) casados = body.casados === true;
     if (tiene("nombre")) {
       const n = texto(body.nombre, 80);
       if (!n) return { datos, error: "El nombre es obligatorio." };
@@ -75,26 +78,44 @@ export function leerDatosPersona(
     }
   }
 
-  return { datos, parejaId };
+  return { datos, parejaId, casados };
 }
 
 // La pareja se guarda en los dos lados (A→B y B→A). Al cambiarla hay que
-// soltar también a las parejas anteriores de los dos.
+// soltar también a las parejas anteriores de los dos (que dejan de constar
+// como casados). Una pareja nueva empieza como "no casados" hasta que se
+// marque (ver marcarCasados).
 export async function cambiarPareja(tx: Tx, id: string, nueva: string | null) {
   const actual = await tx.persona.findUnique({ where: { id }, select: { parejaId: true } });
   if (!actual) return;
-  if (actual.parejaId && actual.parejaId !== nueva) {
-    await tx.persona.updateMany({ where: { id: actual.parejaId, parejaId: id }, data: { parejaId: null } });
+  if (actual.parejaId === nueva) return;
+  if (actual.parejaId) {
+    await tx.persona.updateMany({
+      where: { id: actual.parejaId, parejaId: id },
+      data: { parejaId: null, casados: false },
+    });
   }
   if (nueva) {
     const otra = await tx.persona.findUnique({ where: { id: nueva }, select: { parejaId: true } });
     if (!otra) throw new Error("La pareja elegida no existe.");
     if (otra.parejaId && otra.parejaId !== id) {
-      await tx.persona.updateMany({ where: { id: otra.parejaId, parejaId: nueva }, data: { parejaId: null } });
+      await tx.persona.updateMany({
+        where: { id: otra.parejaId, parejaId: nueva },
+        data: { parejaId: null, casados: false },
+      });
     }
-    await tx.persona.update({ where: { id: nueva }, data: { parejaId: id } });
+    await tx.persona.update({ where: { id: nueva }, data: { parejaId: id, casados: false } });
   }
-  await tx.persona.update({ where: { id }, data: { parejaId: nueva } });
+  await tx.persona.update({ where: { id }, data: { parejaId: nueva, casados: false } });
+}
+
+// "Casados" se guarda igual en los dos de la pareja. Sin pareja, nunca.
+export async function marcarCasados(tx: Tx, id: string, casados: boolean) {
+  const p = await tx.persona.findUnique({ where: { id }, select: { parejaId: true } });
+  if (!p) return;
+  const valor = casados && !!p.parejaId;
+  await tx.persona.update({ where: { id }, data: { casados: valor } });
+  if (p.parejaId) await tx.persona.updateMany({ where: { id: p.parejaId, parejaId: id }, data: { casados: valor } });
 }
 
 export function esErrorEmailRepetido(e: unknown): boolean {

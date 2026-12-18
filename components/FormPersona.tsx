@@ -23,6 +23,7 @@ export type ValoresPersona = {
   progenitor1Id: string;
   progenitor2Id: string;
   parejaId: string;
+  casados: boolean;
 };
 
 export const VALORES_VACIOS: ValoresPersona = {
@@ -43,6 +44,7 @@ export const VALORES_VACIOS: ValoresPersona = {
   progenitor1Id: "",
   progenitor2Id: "",
   parejaId: "",
+  casados: false,
 };
 
 const ROLES = [
@@ -105,6 +107,7 @@ export default function FormPersona({
           progenitor1Id: v.progenitor1Id,
           progenitor2Id: v.progenitor2Id,
           parejaId: v.parejaId,
+          casados: !!v.parejaId && v.casados,
         }
       : comunes;
     try {
@@ -241,6 +244,22 @@ export default function FormPersona({
             {selectPersona("progenitor2Id", "El otro padre o madre")}
           </div>
           {selectPersona("parejaId", "Pareja")}
+          {v.parejaId && (
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-1 h-5 w-5 accent-miel"
+                checked={v.casados}
+                onChange={(e) => set("casados", e.target.checked)}
+              />
+              <span>
+                💍 Están casados
+                <span className="block text-xs text-crema/50">
+                  En el árbol salen unos anillos en vez del ♥. Se guarda para los dos.
+                </span>
+              </span>
+            </label>
+          )}
           <label className="flex items-start gap-3">
             <input
               type="checkbox"

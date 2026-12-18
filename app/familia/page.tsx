@@ -25,6 +25,7 @@ export default async function PaginaFamilia() {
     esNucleo: p.esNucleo,
     cumpleHoy: !!p.fechaNacimiento && !p.fechaFallecimiento && proximoCumpleanos(p.fechaNacimiento, hoy).dias === 0,
     fallecido: !!p.fechaFallecimiento,
+    casado: p.casados && !!p.parejaId,
   }));
 
   return (
