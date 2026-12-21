@@ -149,6 +149,20 @@ function Cinta({ texto, nucleo }: { texto: string; nucleo: boolean }) {
 // encima midiendo dónde ha quedado cada retrato (el reparto en filas lo
 // hace el navegador con flexbox, así que funciona igual en móvil y en
 // escritorio). En móvil, si no cabe, se desliza de lado.
+// Mínimo pequeño para que "ver todo" quepa aunque seáis muchos (se ve en
+// pequeño, pero sirve para orientarse y luego acercar con el pellizco).
+const ZOOM_MIN = 0.25;
+const ZOOM_MAX = 1.6;
+const limitarZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
+// Márgenes del contenido alrededor de las tarjetas (px-6, pt-6, pb-8)
+const MARGEN_X = 24;
+const MARGEN_ARRIBA = 24;
+const MARGEN_ABAJO = 32;
+
+function distancia(t: React.TouchList) {
+  return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+}
+
 export default function ArbolFamiliar({
   personas,
   arbol,
@@ -162,12 +176,43 @@ export default function ArbolFamiliar({
   const contRef = useRef<HTMLDivElement>(null);
   const tarjetas = useRef(new Map<string, HTMLElement>());
   const [lineas, setLineas] = useState<string[]>([]);
-  const [tam, setTam] = useState({ w: 0, h: 0 });
   const [desborda, setDesborda] = useState(false);
+
+  // Tamaño real del árbol (sin zoom): se sabe de antemano porque
+  // colocarArbol da la posición exacta de cada uno.
+  const alto = Math.max(0, arbol.numFilas * M.altoFila - 45);
+  const natW = arbol.ancho + MARGEN_X * 2;
+  const natH = alto + MARGEN_ARRIBA + MARGEN_ABAJO;
+
+  // Zoom solo del árbol (no de toda la página): con los botones − + ⤢, con
+  // el pellizco de dos dedos dentro del árbol o con Ctrl + rueda.
+  const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
+  // Al cambiar el zoom, el punto que está bajo los dedos (o el centro) se
+  // queda en su sitio: se corrige el desplazamiento después de pintar.
+  const ancla = useRef<{ x: number; zoomAntes: number; scrollAntes: number } | null>(null);
+  const pellizco = useRef<{ dist: number; zoom: number } | null>(null);
+
+  const cambiarZoom = useCallback((nuevo: number, anclaX?: number) => {
+    const scroll = scrollRef.current;
+    const z = limitarZoom(nuevo);
+    if (!scroll || z === zoomRef.current) return;
+    ancla.current = { x: anclaX ?? scroll.clientWidth / 2, zoomAntes: zoomRef.current, scrollAntes: scroll.scrollLeft };
+    setZoom(z);
+  }, []);
+
+  const verTodo = () => {
+    const scroll = scrollRef.current;
+    if (scroll) cambiarZoom(Math.min(1, (scroll.clientWidth - 8) / natW));
+  };
 
   const calcular = useCallback(() => {
     const cont = contRef.current;
     if (!cont) return;
+    // Las medidas en pantalla vienen con el zoom aplicado: se pasan a
+    // tamaño real dividiendo por él (las líneas se escalan con el árbol).
+    const z = zoomRef.current;
     const base = cont.getBoundingClientRect();
     const caja = (id: string) => {
       const el = tarjetas.current.get(id);
@@ -175,12 +220,12 @@ export default function ArbolFamiliar({
       const r = el.getBoundingClientRect();
       const ret = (el.querySelector("[data-retrato]") as HTMLElement | null)?.getBoundingClientRect() ?? r;
       return {
-        x: ret.left - base.left + ret.width / 2,
-        izquierda: r.left - base.left,
-        derecha: r.right - base.left,
-        centroRetrato: ret.top - base.top + ret.height / 2,
-        top: r.top - base.top,
-        bottom: r.bottom - base.top,
+        x: (ret.left - base.left + ret.width / 2) / z,
+        izquierda: (r.left - base.left) / z,
+        derecha: (r.right - base.left) / z,
+        centroRetrato: (ret.top - base.top + ret.height / 2) / z,
+        top: (r.top - base.top) / z,
+        bottom: (r.bottom - base.top) / z,
       };
     };
 
@@ -211,10 +256,9 @@ export default function ArbolFamiliar({
       for (const h of hs) d.push(`M${h.x},${yBarra} V${h.top}`);
     }
     setLineas(d);
-    setTam({ w: cont.scrollWidth, h: cont.scrollHeight });
     const scroll = scrollRef.current;
-    setDesborda(!!scroll && scroll.scrollWidth > scroll.clientWidth + 4);
-  }, [arbol]);
+    setDesborda(!!scroll && natW * zoomRef.current > scroll.clientWidth + 4);
+  }, [arbol, natW]);
 
   useLayoutEffect(() => {
     calcular();
@@ -226,6 +270,43 @@ export default function ArbolFamiliar({
       window.removeEventListener("resize", calcular);
     };
   }, [calcular]);
+
+  // Tras cambiar el zoom: mantener quieto el punto de anclaje y recalcular
+  // si hace falta deslizar.
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    if (!scroll) return;
+    const a = ancla.current;
+    if (a) {
+      ancla.current = null;
+      const puntoReal = (a.scrollAntes + a.x) / a.zoomAntes;
+      scroll.scrollLeft = puntoReal * zoom - a.x;
+    }
+    setDesborda(natW * zoom > scroll.clientWidth + 4);
+  }, [zoom, natW]);
+
+  // En el iPhone, Safari hace su propio zoom con el pellizco aunque se le
+  // diga que no: se cancela dentro del árbol. Y en el ordenador, Ctrl +
+  // rueda hace zoom solo del árbol.
+  useEffect(() => {
+    const scroll = scrollRef.current;
+    if (!scroll) return;
+    const cancelar = (e: Event) => e.preventDefault();
+    const rueda = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const r = scroll.getBoundingClientRect();
+      cambiarZoom(zoomRef.current * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - r.left);
+    };
+    scroll.addEventListener("gesturestart", cancelar, { passive: false });
+    scroll.addEventListener("gesturechange", cancelar, { passive: false });
+    scroll.addEventListener("wheel", rueda, { passive: false });
+    return () => {
+      scroll.removeEventListener("gesturestart", cancelar);
+      scroll.removeEventListener("gesturechange", cancelar);
+      scroll.removeEventListener("wheel", rueda);
+    };
+  }, [cambiarZoom]);
 
   // En móvil, empezar con los "5" a la vista en vez de en la esquina.
   // Se centra en el conjunto de los 5 (el punto medio entre el más a la
@@ -244,11 +325,17 @@ export default function ArbolFamiliar({
     scroll.scrollLeft = medio - scroll.clientWidth / 2;
   }, [personas]);
 
+  const botonZoom =
+    "flex h-9 w-9 items-center justify-center rounded-full bg-burdeos text-lg font-semibold text-crema shadow-md transition hover:bg-[#5B0715] disabled:opacity-40";
+
   return (
     <div
       className="relative overflow-hidden rounded-3xl shadow-xl shadow-black/40 ring-1 ring-black/20"
       style={{ background: "radial-gradient(ellipse at 50% 30%, #FFF8EA 0%, #F6E8CC 55%, #EAD3AE 100%)" }}
     >
+      {/* La silueta va de fondo de todo el panel, sin zoom */}
+      <SiluetaArbol />
+
       {/* Cinta de título: fuera de la zona que se desliza, para que en el
           móvil se vea siempre entera y centrada */}
       <div className="relative z-10 flex justify-center pt-5 pb-2">
@@ -268,76 +355,132 @@ export default function ArbolFamiliar({
           </p>
         </div>
       </div>
-      {desborda && (
-        <p className="relative z-10 text-center text-xs text-burdeos/60">↔ Desliza para ver a todos</p>
-      )}
 
-      <div ref={scrollRef} className="overflow-x-auto">
-        <div ref={contRef} className="relative mx-auto w-max min-w-full px-6 pb-8 pt-6">
-          <SiluetaArbol />
-
-          <svg className="pointer-events-none absolute inset-0" width={tam.w} height={tam.h} aria-hidden>
-            {lineas.map((d, i) => (
-              <path
-                key={i}
-                d={d}
-                fill="none"
-                stroke={BURDEOS}
-                strokeOpacity={0.55}
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            ))}
-          </svg>
-
-          {/* Cada persona en la posición exacta que calcula colocarArbol
-              (padres centrados sobre sus hijos) */}
-          <div
-            className="relative mx-auto"
-            style={{ width: arbol.ancho, height: Math.max(0, arbol.numFilas * M.altoFila - 45) }}
+      {/* Fila de ayuda y botones de zoom */}
+      <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-1">
+        <p className="text-xs text-burdeos/60">
+          {desborda ? "↔ Desliza · pellizca para acercar o alejar" : "Pellizca o usa los botones para acercar o alejar"}
+        </p>
+        <div className="flex shrink-0 gap-1.5">
+          <button
+            type="button"
+            onClick={() => cambiarZoom(zoom / 1.25)}
+            disabled={zoom <= ZOOM_MIN}
+            className={botonZoom}
+            aria-label="Alejar"
           >
-            {arbol.unidades
-              .filter((u) => u.ids.length === 2)
-              .map((u) => {
-                const primera = posPorId.get(u.ids[0])!;
-                const lado = u.ids.some((id) => porId.get(id)?.esNucleo) ? 84 : 64;
-                const casados = u.ids.some((id) => porId.get(id)?.casado);
+            −
+          </button>
+          <button
+            type="button"
+            onClick={() => cambiarZoom(zoom * 1.25)}
+            disabled={zoom >= ZOOM_MAX}
+            className={botonZoom}
+            aria-label="Acercar"
+          >
+            +
+          </button>
+          <button type="button" onClick={verTodo} className={botonZoom} aria-label="Ver todo el árbol" title="Ver todo">
+            ⤢
+          </button>
+        </div>
+      </div>
+
+      {/* touch-action: dentro del árbol los dedos deslizan, pero el
+          pellizco no hace zoom de la página (lo maneja el árbol) */}
+      <div
+        ref={scrollRef}
+        className="relative overflow-x-auto"
+        style={{ touchAction: "pan-x pan-y" }}
+        onTouchStart={(e) => {
+          if (e.touches.length === 2) pellizco.current = { dist: distancia(e.touches), zoom: zoomRef.current };
+        }}
+        onTouchMove={(e) => {
+          const p = pellizco.current;
+          const scroll = scrollRef.current;
+          if (!p || !scroll || e.touches.length !== 2) return;
+          const r = scroll.getBoundingClientRect();
+          const medioX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
+          cambiarZoom(p.zoom * (distancia(e.touches) / p.dist), medioX);
+        }}
+        onTouchEnd={(e) => {
+          if (e.touches.length < 2) pellizco.current = null;
+        }}
+      >
+        {/* Caja del tamaño del árbol ya con zoom (para que el deslizamiento
+            cuadre); dentro, el árbol a tamaño real escalado */}
+        <div className="relative mx-auto" style={{ width: natW * zoom, height: natH * zoom }}>
+          <div
+            ref={contRef}
+            className="absolute left-0 top-0"
+            style={{
+              width: natW,
+              height: natH,
+              padding: `${MARGEN_ARRIBA}px ${MARGEN_X}px ${MARGEN_ABAJO}px`,
+              transform: `scale(${zoom})`,
+              transformOrigin: "0 0",
+            }}
+          >
+            <svg className="pointer-events-none absolute inset-0" width={natW} height={natH} aria-hidden>
+              {lineas.map((d, i) => (
+                <path
+                  key={i}
+                  d={d}
+                  fill="none"
+                  stroke={BURDEOS}
+                  strokeOpacity={0.55}
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ))}
+            </svg>
+
+            {/* Cada persona en la posición exacta que calcula colocarArbol
+                (padres centrados sobre sus hijos) */}
+            <div className="relative" style={{ width: arbol.ancho, height: alto }}>
+              {arbol.unidades
+                .filter((u) => u.ids.length === 2)
+                .map((u) => {
+                  const primera = posPorId.get(u.ids[0])!;
+                  const lado = u.ids.some((id) => porId.get(id)?.esNucleo) ? 84 : 64;
+                  const casados = u.ids.some((id) => porId.get(id)?.casado);
+                  return (
+                    <span
+                      key={u.ids.join("-")}
+                      aria-hidden
+                      title={casados ? "Casados" : "Pareja"}
+                      className="absolute -translate-x-1/2 select-none text-3xl leading-none text-burdeos drop-shadow"
+                      style={{
+                        left: primera.x + primera.ancho + M.separacionPareja / 2,
+                        // centrado a la altura del centro de las fotos (el ♥ mide ~30 px)
+                        top: u.fila * M.altoFila + lado / 2 - (casados ? LADO_ANILLOS / 2 : 15),
+                      }}
+                    >
+                      {casados ? <Anillos /> : "♥"}
+                    </span>
+                  );
+                })}
+              {arbol.personas.map((pos) => {
+                const p = porId.get(pos.id);
+                if (!p) return null;
                 return (
-                  <span
-                    key={u.ids.join("-")}
-                    aria-hidden
-                    title={casados ? "Casados" : "Pareja"}
-                    className="absolute -translate-x-1/2 select-none text-3xl leading-none text-burdeos drop-shadow"
-                    style={{
-                      left: primera.x + primera.ancho + M.separacionPareja / 2,
-                      // centrado a la altura del centro de las fotos (el ♥ mide ~30 px)
-                      top: u.fila * M.altoFila + lado / 2 - (casados ? LADO_ANILLOS / 2 : 15),
+                  <Link
+                    key={pos.id}
+                    href={`/familia/${pos.id}`}
+                    ref={(el) => {
+                      if (el) tarjetas.current.set(pos.id, el);
+                      else tarjetas.current.delete(pos.id);
                     }}
+                    className="absolute flex flex-col items-center gap-1.5 text-center transition hover:-translate-y-0.5"
+                    style={{ left: pos.x, top: pos.fila * M.altoFila, width: pos.ancho }}
                   >
-                    {casados ? <Anillos /> : "♥"}
-                  </span>
+                    <Retrato p={p} />
+                    <Cinta texto={`${p.nombre}${p.fallecido ? " ✝" : ""}`} nucleo={p.esNucleo} />
+                  </Link>
                 );
               })}
-            {arbol.personas.map((pos) => {
-              const p = porId.get(pos.id);
-              if (!p) return null;
-              return (
-                <Link
-                  key={pos.id}
-                  href={`/familia/${pos.id}`}
-                  ref={(el) => {
-                    if (el) tarjetas.current.set(pos.id, el);
-                    else tarjetas.current.delete(pos.id);
-                  }}
-                  className="absolute flex flex-col items-center gap-1.5 text-center transition hover:-translate-y-0.5"
-                  style={{ left: pos.x, top: pos.fila * M.altoFila, width: pos.ancho }}
-                >
-                  <Retrato p={p} />
-                  <Cinta texto={`${p.nombre}${p.fallecido ? " ✝" : ""}`} nucleo={p.esNucleo} />
-                </Link>
-              );
-            })}
+            </div>
           </div>
         </div>
       </div>

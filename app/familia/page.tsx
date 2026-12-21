@@ -45,7 +45,7 @@ export default async function PaginaFamilia() {
         ancla="familia"
         pasos={[
           "Toca a cualquiera para ver su ficha: datos, cumpleaños, teléfono, hitos, anécdotas y fotos.",
-          "Si en el móvil no cabe todo, desliza el árbol de lado con el dedo.",
+          "Si en el móvil no cabe todo, desliza el árbol de lado. Para acercar o alejar, pellízcalo con dos dedos o usa − + y ⤢ (ver todo).",
           "Para encontrar a alguien rápido, usa el buscador de «Todos, por orden alfabético», debajo del árbol.",
           "En la ficha de tus hijos, nietos, sobrinos o hermanos puedes rellenar sus hitos. Y en la de cualquiera, contar una anécdota o curiosidad.",
           "Tus propios datos (teléfono, foto…) los cambias en «Mis datos».",

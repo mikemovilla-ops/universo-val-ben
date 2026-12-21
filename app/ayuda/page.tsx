@@ -77,7 +77,11 @@ export default function Ayuda() {
           <li>
             Desde la ficha puedes <strong>llamarle</strong> o escribirle por <strong>WhatsApp</strong> con un toque.
           </li>
-          <li>Si el árbol no cabe en la pantalla del móvil, deslízalo de lado con el dedo.</li>
+          <li>
+            Si el árbol no cabe en la pantalla del móvil, deslízalo de lado con el dedo. Para acercarlo o alejarlo,
+            pellízcalo con dos dedos <em>dentro del árbol</em>, o usa los botones <strong>−</strong> y <strong>+</strong>{" "}
+            de su esquina. El botón <strong>⤢</strong> lo encoge para ver a todos de golpe.
+          </li>
           <li>
             ¿Buscas a alguien concreto? Debajo del árbol, en <strong>«Todos, por orden alfabético»</strong>, escribe su nombre
             en el buscador.
