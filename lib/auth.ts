@@ -4,7 +4,7 @@ import GoogleProvider from "next-auth/providers/google";
 import EmailProvider from "next-auth/providers/email";
 import { prisma } from "@/lib/prisma";
 import { esEmailAdmin } from "@/lib/admins";
-import { enviarEnlaceAcceso } from "@/lib/email";
+import { avisarPrimeraEntrada, enviarEnlaceAcceso } from "@/lib/email";
 
 // La persona del árbol que corresponde a un email: el email con el que
 // entra o, si no, su email de avisos ("otro email"). Un email solo puede
@@ -67,6 +67,33 @@ export const authOptions: AuthOptions = {
         session.user.pendiente = !persona && !session.user.isAdmin;
       }
       return session;
+    },
+  },
+  events: {
+    // La primera vez que alguien del árbol entra en la app → aviso al
+    // admin. "Primera vez" es por persona: si ya había entrado con su otro
+    // email (Gmail y Hotmail, por ejemplo), no se vuelve a avisar. Los
+    // emails desconocidos ya avisan por su cuenta desde "¿Quién eres?".
+    async signIn({ user, account, isNewUser }) {
+      try {
+        const email = (user.email ?? "").toLowerCase();
+        if (!isNewUser || !email || esEmailAdmin(email)) return;
+        const persona = await personaPorEmail(email);
+        if (!persona) return;
+        const ficha = await prisma.persona.findUnique({
+          where: { id: persona.id },
+          select: { email: true, emailAvisos: true },
+        });
+        const suyos = [ficha?.email, ficha?.emailAvisos].filter((e): e is string => !!e && e.toLowerCase() !== email);
+        if (suyos.length) {
+          const antes = await prisma.user.count({ where: { email: { in: suyos, mode: "insensitive" } } });
+          if (antes > 0) return;
+        }
+        const nombre = persona.apodo?.trim() || persona.nombre;
+        await avisarPrimeraEntrada(nombre, email, account?.provider === "google" ? "google" : "email");
+      } catch (e) {
+        console.error("No se pudo avisar de la primera entrada:", e);
+      }
     },
   },
 };

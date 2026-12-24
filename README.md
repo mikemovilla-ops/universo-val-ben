@@ -8,7 +8,9 @@ Si alguien entra con un email desconocido, va a `/quien-eres`, elige quién
 es y al admin le llega un email con un enlace firmado (HMAC con
 `NEXTAUTH_SECRET`, 7 días, `lib/acceso.ts`) que guarda ese email en su
 ficha. Un email no puede estar en dos fichas, y los emails de alguien que
-ya tiene cuenta solo los cambia él o el admin.
+ya tiene cuenta solo los cambia él o el admin. La primera vez que alguien
+del árbol entra, al admin le llega un email (`events.signIn` en
+`lib/auth.ts`; una vez por persona, aunque luego entre con su otro email).
 
 - **🌳 Familia**: árbol genealógico (una fila por generación, parejas con ♥
   y líneas a los hijos; los 5 destacados). Solo hay que indicar de cada
