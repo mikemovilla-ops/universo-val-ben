@@ -23,7 +23,14 @@ export default async function Ajustes() {
               Ver mi ficha
             </Link>
           </p>
-          <FormPersona modo="propio" id={persona.id} inicial={valoresDePersona(persona)} otras={[]} />
+          <FormPersona
+            modo="editar"
+            nivel="propio"
+            id={persona.id}
+            inicial={valoresDePersona(persona)}
+            otras={[]}
+            tienePareja={!!persona.parejaId}
+          />
         </>
       ) : (
         <div className="card p-5 space-y-3">

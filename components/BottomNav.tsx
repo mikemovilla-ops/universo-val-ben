@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { signIn, signOut, useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTransicionConCarga } from "@/lib/carga";
@@ -68,8 +68,9 @@ function IconoMas({ activo }: IconoProps) {
 }
 
 // Barra flotante abajo, solo en móvil: las tres secciones con iconos grandes
-// y un último botón "Tú" con Mis datos, Ayuda, Novedades y Salir.
-export default function BottomNav() {
+// y un último botón "Más" con Mis datos, Ayuda, Sugerencias, Novedades y Salir.
+// avisoRecetas: te toca alguna receta (pedida a ti o que estás escribiendo)
+export default function BottomNav({ avisoRecetas = false }: { avisoRecetas?: boolean }) {
   const { status } = useSession();
   const pathname = usePathname();
   const router = useRouter();
@@ -87,21 +88,21 @@ export default function BottomNav() {
   }
 
   if (status !== "authenticated") {
-    if (status === "loading") return null;
+    if (status === "loading" || pathname === "/entrar") return null;
     return (
       <nav className="md:hidden fixed inset-x-4 bottom-4 z-50 mb-[env(safe-area-inset-bottom)]">
-        <button onClick={() => signIn("google")} className="boton w-full py-3.5 shadow-lg shadow-black/40">
-          Entrar con Google
-        </button>
+        <Link href="/entrar" className="boton block w-full py-3.5 text-center shadow-lg shadow-black/40">
+          Entrar
+        </Link>
       </nav>
     );
   }
 
   const pestanas = [
-    { href: "/", label: "Inicio", Icono: IconoInicio },
-    { href: "/familia", label: "Familia", Icono: IconoFamilia },
-    { href: "/recetas", label: "Recetas", Icono: IconoRecetas },
-    { href: "/album", label: "Álbum", Icono: IconoAlbum },
+    { href: "/", label: "Inicio", Icono: IconoInicio, avisar: false },
+    { href: "/familia", label: "Familia", Icono: IconoFamilia, avisar: false },
+    { href: "/recetas", label: "Recetas", Icono: IconoRecetas, avisar: avisoRecetas },
+    { href: "/album", label: "Álbum", Icono: IconoAlbum, avisar: false },
   ];
   const activa = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
   const enlaceMenu = "py-1 text-base text-crema/80 hover:text-crema transition";
@@ -122,6 +123,9 @@ export default function BottomNav() {
             <Link href="/ayuda" className={enlaceMenu} onClick={(e) => navegar(e, "/ayuda")}>
               ❓ Ayuda / instrucciones
             </Link>
+            <Link href="/sugerencias" className={enlaceMenu} onClick={(e) => navegar(e, "/sugerencias")}>
+              💡 Sugerencias
+            </Link>
             <Link href="/novedades" className={enlaceMenu} onClick={(e) => navegar(e, "/novedades")}>
               ✨ Novedades
             </Link>
@@ -137,7 +141,7 @@ export default function BottomNav() {
           </div>
         )}
         <div className="flex items-stretch justify-around">
-          {pestanas.map(({ href, label, Icono }) => (
+          {pestanas.map(({ href, label, Icono, avisar }) => (
             <Link
               key={href}
               href={href}
@@ -146,7 +150,15 @@ export default function BottomNav() {
                 activa(href) ? "text-mielbrillante" : "text-crema/55"
               }`}
             >
-              <Icono activo={activa(href)} />
+              <span className="relative">
+                <Icono activo={activa(href)} />
+                {avisar && (
+                  <span
+                    className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-coral ring-2 ring-nogaldark"
+                    aria-label="Tienes recetas por escribir"
+                  />
+                )}
+              </span>
               {label}
             </Link>
           ))}

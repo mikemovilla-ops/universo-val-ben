@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { HITOS_PREDEFINIDOS } from "@/lib/hitos";
 import { useTransicionConCarga } from "@/lib/carga";
+import { edadEnHito, NOMBRES_MESES, textoFechaAproximada } from "@/lib/fechas";
 
 export type HitoVista = {
   id: string;
@@ -11,6 +12,8 @@ export type HitoVista = {
   titulo: string;
   valor: string;
   detalle: string | null;
+  fechaAnio: number | null;
+  fechaMes: number | null;
   autor: string | null;
 };
 
@@ -23,16 +26,27 @@ export default function HitosPersona({
   personaId,
   hitos,
   puedeEditar,
+  nacimiento,
 }: {
   personaId: string;
   hitos: HitoVista[];
   puedeEditar: boolean;
+  nacimiento: string | null; // YYYY-MM-DD, para calcular a qué edad fue cada hito
 }) {
   const router = useRouter();
   const [edicion, setEdicion] = useState<Edicion | null>(null);
   const [titulo, setTitulo] = useState("");
   const [valor, setValor] = useState("");
   const [detalle, setDetalle] = useState("");
+  const [anio, setAnio] = useState("");
+  const [mes, setMes] = useState("");
+
+  const fechaNac = nacimiento ? new Date(nacimiento + "T00:00:00Z") : null;
+  const anioActual = new Date().getFullYear();
+  // Años para elegir: desde que nació (o 1900) hasta hoy, del más reciente
+  const desde = fechaNac ? fechaNac.getUTCFullYear() : 1900;
+  const anios = Array.from({ length: anioActual - desde + 1 }, (_, i) => anioActual - i);
+  const edadDe = (a: number | null, m: number | null) => edadEnHito(fechaNac, a, m);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransicionConCarga();
@@ -45,6 +59,8 @@ export default function HitosPersona({
     setTitulo(h?.titulo ?? "");
     setValor(h?.valor ?? "");
     setDetalle(h?.detalle ?? "");
+    setAnio(h?.fechaAnio ? String(h.fechaAnio) : "");
+    setMes(h?.fechaMes ? String(h.fechaMes) : "");
     setError(null);
   }
 
@@ -70,12 +86,17 @@ export default function HitosPersona({
   function guardar(e: React.FormEvent) {
     e.preventDefault();
     if (!edicion) return;
+    if (!valor.trim() && !anio) {
+      setError("Escribe cuándo o cómo fue, o elige el año.");
+      return;
+    }
+    const fecha = { fechaAnio: anio ? Number(anio) : null, fechaMes: anio && mes ? Number(mes) : null };
     if (edicion.tipo === "predefinido") {
-      peticion(`/api/personas/${personaId}/hitos`, "POST", { clave: edicion.clave, valor, detalle });
+      peticion(`/api/personas/${personaId}/hitos`, "POST", { clave: edicion.clave, valor, detalle, ...fecha });
     } else if (edicion.tipo === "nuevo") {
-      peticion(`/api/personas/${personaId}/hitos`, "POST", { titulo, valor, detalle });
+      peticion(`/api/personas/${personaId}/hitos`, "POST", { titulo, valor, detalle, ...fecha });
     } else {
-      peticion(`/api/hitos/${edicion.id}`, "PATCH", { titulo, valor, detalle });
+      peticion(`/api/hitos/${edicion.id}`, "PATCH", { titulo, valor, detalle, ...fecha });
     }
   }
 
@@ -100,9 +121,49 @@ export default function HitosPersona({
         placeholder={ejemplo ? `Cuándo / cómo — ej.: ${ejemplo}` : "Cuándo / cómo"}
         value={valor}
         onChange={(e) => setValor(e.target.value)}
-        required
         autoFocus={!conTitulo}
       />
+      {/* Fecha aproximada: con ella sale sola la edad */}
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block">
+          <span className="mb-1 block text-xs text-crema/60">Año</span>
+          <select
+            className="campo"
+            value={anio}
+            onChange={(e) => {
+              setAnio(e.target.value);
+              if (!e.target.value) setMes("");
+            }}
+          >
+            <option value="">— No sé —</option>
+            {anios.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs text-crema/60">Mes (si te acuerdas)</span>
+          <select className="campo" value={mes} onChange={(e) => setMes(e.target.value)} disabled={!anio}>
+            <option value="">— No sé —</option>
+            {NOMBRES_MESES.map((nombreMes, i) => (
+              <option key={i} value={i + 1}>
+                {nombreMes}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {anio && (
+        <p className="text-sm text-mielbrillante">
+          {edadDe(Number(anio), mes ? Number(mes) : null)
+            ? `🎈 Saldrá: ${edadDe(Number(anio), mes ? Number(mes) : null)}`
+            : fechaNac
+              ? "Ese año es anterior a su nacimiento."
+              : "Para ver la edad, pon su fecha de nacimiento en su ficha."}
+        </p>
+      )}
       <textarea
         className="campo min-h-16"
         placeholder="Algún detalle más (opcional)"
@@ -138,7 +199,15 @@ export default function HitosPersona({
           <p className="text-sm text-crema/60">{tituloHito}</p>
           {h ? (
             <>
-              <p className="font-medium">{h.valor}</p>
+              {h.valor && <p className="font-medium">{h.valor}</p>}
+              {h.fechaAnio && (
+                <p className={h.valor ? "text-sm text-crema/70" : "font-medium"}>
+                  📅 {textoFechaAproximada(h.fechaAnio, h.fechaMes)}
+                  {edadDe(h.fechaAnio, h.fechaMes) && (
+                    <span className="text-mielbrillante"> · {edadDe(h.fechaAnio, h.fechaMes)}</span>
+                  )}
+                </p>
+              )}
               {h.detalle && <p className="text-sm text-crema/70 whitespace-pre-line">{h.detalle}</p>}
               {h.autor && <p className="text-xs text-crema/35 mt-0.5">Lo apuntó {h.autor}</p>}
             </>

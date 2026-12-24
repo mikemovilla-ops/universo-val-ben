@@ -50,18 +50,26 @@ export default async function Recetas({ searchParams }: { searchParams: { estado
       { ...r, destinatarios: r.destinatarios.map((d) => d.id) }
     );
   const pedidasParaMi = todas.filter(paraMi).length;
+  // Las que estás escribiendo tú y todavía no has terminado
+  const escribiendoYo = (r: (typeof todas)[number]) =>
+    r.estado === "EN_CURSO" && !!v.personaId && r.redactorId === v.personaId;
+  const enCursoMias = todas.filter(escribiendoYo).length;
+  // Puntito en la pestaña donde tienes algo por hacer
+  const avisoEn: Partial<Record<EstadoRecetaTipo, boolean>> = { PEDIDA: pedidasParaMi > 0, EN_CURSO: enCursoMias > 0 };
 
   const cuenta = (e: EstadoRecetaTipo) => todas.filter((r) => r.estado === e).length;
-  // Por defecto: si te han pedido alguna, primero las pedidas; si no, las
-  // listas.
+  // Por defecto: si te han pedido alguna, primero las pedidas; si estás
+  // escribiendo alguna, esas; si no, las listas.
   const estado: EstadoRecetaTipo = esEstadoReceta(searchParams.estado)
     ? searchParams.estado
     : pedidasParaMi > 0
       ? "PEDIDA"
-      : "LISTA";
+      : enCursoMias > 0
+        ? "EN_CURSO"
+        : "LISTA";
   const listaYa = (xs: typeof todas) =>
-    // Dentro de "Pedidas", primero las tuyas
-    [...xs].sort((a, b) => Number(paraMi(b)) - Number(paraMi(a)));
+    // Primero las tuyas (pedidas a ti, o que estás escribiendo)
+    [...xs].sort((a, b) => Number(paraMi(b) || escribiendoYo(b)) - Number(paraMi(a) || escribiendoYo(a)));
 
   const visibles = q
     ? todas.filter((r) =>
@@ -102,6 +110,12 @@ export default async function Recetas({ searchParams }: { searchParams: { estado
           <span className="text-mielbrillante">Verlas →</span>
         </Link>
       )}
+      {enCursoMias > 0 && estado !== "EN_CURSO" && !q && (
+        <Link href="/recetas?estado=EN_CURSO" className="card block p-4 border-cielo/40 hover:bg-corteza">
+          ✍️ Tienes {enCursoMias} receta{enCursoMias === 1 ? "" : "s"} a medio escribir.{" "}
+          <span className="text-mielbrillante">Seguir →</span>
+        </Link>
+      )}
 
       <form action="/recetas" className="flex gap-2">
         <input
@@ -130,10 +144,16 @@ export default async function Recetas({ searchParams }: { searchParams: { estado
             <Link
               key={e.valor}
               href={`/recetas?estado=${e.valor}`}
-              className={`rounded-2xl border px-2 py-3 text-center transition ${
+              className={`relative rounded-2xl border px-2 py-3 text-center transition ${
                 estado === e.valor ? e.clase + " font-semibold" : "border-crema/10 text-crema/60 hover:bg-crema/5"
               }`}
             >
+              {avisoEn[e.valor] && (
+                <span
+                  className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-coral"
+                  aria-label="Tienes recetas aquí por hacer"
+                />
+              )}
               <span className="block text-xl">{e.emoji}</span>
               <span className="block text-sm">{e.titulo}</span>
               <span className="block text-xs opacity-70">{cuenta(e.valor)}</span>
@@ -163,6 +183,9 @@ export default async function Recetas({ searchParams }: { searchParams: { estado
                   <span className="flex shrink-0 gap-1">
                     {paraMi(r) && (
                       <span className="rounded-full bg-miel px-2 py-0.5 text-xs font-semibold text-nogaldark">Para ti</span>
+                    )}
+                    {escribiendoYo(r) && (
+                      <span className="rounded-full bg-cielo px-2 py-0.5 text-xs font-semibold text-nogaldark">Tuya</span>
                     )}
                     {q && <EtiquetaEstado estado={r.estado} />}
                   </span>

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { deYMD, edad, hoyMadrid, proximoCumpleanos, textoDiasHasta } from "@/lib/fechas";
+import {
+  deYMD,
+  edad,
+  edadEnHito,
+  hoyMadrid,
+  proximoCumpleanos,
+  textoDiasHasta,
+  textoFechaAproximada,
+} from "@/lib/fechas";
 
 const d = (s: string) => new Date(s + "T00:00:00Z");
 
@@ -39,6 +47,34 @@ describe("deYMD", () => {
     expect(deYMD("2026-01-02")?.toISOString()).toBe("2026-01-02T00:00:00.000Z");
     expect(deYMD("")).toBeNull();
     expect(deYMD("02/01/2026")).toBeNull();
+  });
+});
+
+describe("edadEnHito", () => {
+  const nac = d("1989-03-15");
+  it("con mes y año: la edad exacta en años", () => {
+    expect(edadEnHito(nac, 1995, 9)).toBe("a los 6 años");
+    // antes de cumplir en ese año
+    expect(edadEnHito(nac, 1995, 2)).toBe("a los 5 años");
+    expect(edadEnHito(nac, 1990, 3)).toBe("al año");
+  });
+  it("antes del año, en meses", () => {
+    expect(edadEnHito(nac, 1990, 2)).toBe("a los 11 meses");
+    expect(edadEnHito(nac, 1989, 4)).toBe("al mes");
+    expect(edadEnHito(nac, 1989, 3)).toBe("recién nacido/a");
+  });
+  it("solo con el año: aproximada", () => {
+    expect(edadEnHito(nac, 1995, null)).toBe("con unos 6 años");
+    expect(edadEnHito(nac, 1989, null)).toBe("en su primer año");
+  });
+  it("sin nacimiento, sin año o antes de nacer: nada", () => {
+    expect(edadEnHito(null, 1995, 9)).toBeNull();
+    expect(edadEnHito(nac, null, null)).toBeNull();
+    expect(edadEnHito(nac, 1988, 5)).toBeNull();
+  });
+  it("texto de la fecha", () => {
+    expect(textoFechaAproximada(1995, 9)).toBe("septiembre de 1995");
+    expect(textoFechaAproximada(1995, null)).toBe("1995");
   });
 });
 

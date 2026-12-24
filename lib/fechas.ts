@@ -96,6 +96,38 @@ export function edad(nacimiento: Date, hastaYMD: string): number {
   return anios;
 }
 
+const MESES_TEXTO = MESES;
+export const NOMBRES_MESES = MESES_TEXTO;
+
+// Fecha aproximada de un hito en texto: "septiembre de 1995" o "1995".
+export function textoFechaAproximada(anio: number, mes: number | null): string {
+  return mes ? `${MESES[mes - 1]} de ${anio}` : String(anio);
+}
+
+// A qué edad pasó algo (un hito), sabiendo la fecha de nacimiento y la fecha
+// aproximada del hito (año, y mes si se sabe):
+//  - con mes: "a los 6 años" (o "a los 11 meses" si fue antes del año);
+//  - solo año: "con unos 6 años" (sin el mes podría ser uno menos).
+// null si no se puede calcular o la fecha es anterior al nacimiento.
+export function edadEnHito(nacimiento: Date | null, anio: number | null, mes: number | null): string | null {
+  if (!nacimiento || !anio) return null;
+  const nAnio = nacimiento.getUTCFullYear();
+  const nMes = nacimiento.getUTCMonth() + 1;
+  if (mes) {
+    const meses = (anio - nAnio) * 12 + (mes - nMes);
+    if (meses < 0) return null;
+    if (meses === 0) return "recién nacido/a";
+    if (meses === 1) return "al mes";
+    if (meses < 12) return `a los ${meses} meses`;
+    const anios = Math.floor(meses / 12);
+    return anios === 1 ? "al año" : `a los ${anios} años`;
+  }
+  const anios = anio - nAnio;
+  if (anios < 0) return null;
+  if (anios === 0) return "en su primer año";
+  return `con unos ${anios} ${anios === 1 ? "año" : "años"}`;
+}
+
 export function textoDiasHasta(dias: number): string {
   if (dias === 0) return "¡hoy!";
   if (dias === 1) return "mañana";

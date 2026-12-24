@@ -33,6 +33,7 @@ export default function Ayuda() {
           ["#recetas", "Recetas"],
           ["#album", "Álbum"],
           ["#datos", "Mis datos"],
+          ["#sugerencias", "Sugerencias"],
         ].map(([href, t]) => (
           <a key={href} href={href} className="rounded-full border border-crema/15 px-3 py-1.5 hover:bg-crema/10">
             {t}
@@ -43,9 +44,17 @@ export default function Ayuda() {
       <Seccion id="entrar" titulo="🔑 Entrar">
         <Pasos>
           <li>
-            Pulsa <strong>«Entrar con Google»</strong> y elige tu cuenta de Gmail.
+            Pulsa <strong>«Entrar»</strong>. Si tienes Gmail, elige <strong>«Entrar con Google»</strong>.
           </li>
-          <li>Solo funciona con el email que tenga apuntado el administrador. Si no te deja, díselo.</li>
+          <li>
+            Si no tienes Gmail (Hotmail, Yahoo…), escribe tu email y pulsa el botón: te llega un correo con un{" "}
+            <strong>enlace para entrar</strong>. Ábrelo en el mismo móvil u ordenador. Si no lo ves, mira en «Spam».
+          </li>
+          <li>
+            Si entras con un email que la app no conoce, te preguntará <strong>«¿Quién eres?»</strong>. Elige tu
+            nombre de la lista y el administrador lo aprobará; cuando lo haga, te llega un email y ya puedes entrar.
+          </li>
+          <li>En tu ficha puede haber dos emails (el principal y «otro email»): con los dos se puede entrar.</li>
           <li>No hace falta volver a entrar cada vez: la app se acuerda de ti.</li>
         </Pasos>
       </Seccion>
@@ -91,7 +100,9 @@ export default function Ayuda() {
         <p>
           En la ficha de tus hijos, nietos, sobrinos o hermanos puedes apuntar cosas de su vida. Ya hay una lista de hitos preparada
           (primera palabra, cuándo aprendió a nadar, a montar en bici…): solo tienes que pulsar <strong>«Rellenar»</strong> y
-          escribir cuándo fue, como lo recuerdes («con 6 años», «verano del 95»…).
+          escribir cuándo fue, como lo recuerdes («en la piscina del pueblo», «con 11 meses»…). Si eliges también el{" "}
+          <strong>año</strong> (y el <strong>mes</strong>, si te acuerdas), la app calcula sola a qué edad fue: «a los 6
+          años».
         </p>
         <Pasos>
           <li>Abre su ficha (desde el árbol, o buscándole en «Todos, por orden alfabético»).</li>
@@ -109,7 +120,26 @@ export default function Ayuda() {
         <p className="text-sm text-crema/60">
           Los <strong>hitos</strong> de alguien los rellenan él mismo, sus padres, abuelos (y bisabuelos), sus tíos y sus
           hermanos. Una <strong>anécdota o curiosidad</strong> la puede añadir cualquiera de la familia a la ficha de
-          cualquiera; borrarla, solo quien la escribió. Añadir personas nuevas al árbol lo hace el administrador.
+          cualquiera; borrarla, solo quien la escribió.
+        </p>
+        <h3 className="font-display text-lg pt-2">➕ Añadir a tu familia al árbol</h3>
+        <p>
+          Cada uno puede completar su parte del árbol. En <strong>tu propia ficha</strong>, abajo del apartado{" "}
+          <strong>«Su familia»</strong>, tienes:
+        </p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li>
+            <strong>«Añadir pareja»</strong> y <strong>«Añadir hijo/a»</strong>: tus hijos quedan como hijos tuyos y de tu
+            pareja.
+          </li>
+          <li>
+            <strong>«Añadir padre/madre»</strong>, si falta alguno de los dos. Y en la ficha de tus padres y abuelos también,
+            para ir subiendo: así puedes añadir a tus abuelos y bisabuelos.
+          </li>
+        </ul>
+        <p>
+          Después puedes corregir los datos (nombre, foto, fechas…) de tu pareja, de tus hijos y de tus padres y abuelos que no
+          usan la app. Lo demás (quitar a alguien, cambiar relaciones) lo hace el administrador.
         </p>
       </Seccion>
 
@@ -194,6 +224,17 @@ export default function Ayuda() {
         <p>
           En <strong>Mis datos</strong> (en el móvil: botón <strong>«Más»</strong> abajo a la derecha) puedes cambiar tu foto, tu
           teléfono, cómo te llamamos y si quieres recibir los avisos por email.
+        </p>
+      </Seccion>
+
+      <Seccion id="sugerencias" titulo="💡 Sugerencias">
+        <p>
+          ¿Se te ocurre algo para mejorar la app, algo no funciona o no se entiende? Entra en{" "}
+          <Link href="/sugerencias" className="text-mielbrillante underline">
+            Sugerencias
+          </Link>{" "}
+          (en el móvil, en <strong>«Más»</strong>), escríbelo y pulsa <strong>«Enviar sugerencia»</strong>. Le llega por
+          email al administrador y no lo ve nadie más. Se puede mandar una cada media hora.
         </p>
       </Seccion>
 
