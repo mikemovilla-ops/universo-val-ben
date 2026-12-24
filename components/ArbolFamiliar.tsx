@@ -326,8 +326,11 @@ export default function ArbolFamiliar({
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     if (!scroll) return;
+    // Los 5 y sus parejas (que vayan a su lado, no cortadas por el borde)
     const esNucleo = new Set(personas.filter((p) => p.esNucleo).map((p) => p.id));
-    const nucleo = arbol.personas.filter((p) => esNucleo.has(p.id));
+    const aLaVista = new Set(esNucleo);
+    for (const u of arbol.unidades) if (u.ids.some((id) => esNucleo.has(id))) u.ids.forEach((id) => aLaVista.add(id));
+    const nucleo = arbol.personas.filter((p) => aLaVista.has(p.id));
     const sel = nucleo.length ? nucleo : arbol.personas;
     if (!sel.length) return;
     const izq = Math.min(...sel.map((p) => p.x));
