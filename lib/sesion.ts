@@ -11,6 +11,9 @@ export type Viewer = Quien & {
   userId: string;
   email: string | null;
   nombre: string;
+  // Ha entrado con un email que no es de nadie del árbol (ver lib/auth.ts):
+  // solo puede usar "¿Quién eres?".
+  pendiente: boolean;
 };
 
 // "Ver como…": el admin, fuera de producción, puede usar la app como si
@@ -33,6 +36,7 @@ export async function getViewerReal(): Promise<Viewer | null> {
     personaId: session.user.personaId,
     esNucleo: session.user.esNucleo,
     nombre: session.user.nombreFamilia ?? session.user.name ?? "",
+    pendiente: session.user.pendiente,
   };
 }
 
@@ -57,20 +61,27 @@ export async function getViewer(): Promise<Viewer | null> {
     personaId: p.id,
     esNucleo: p.esNucleo,
     nombre: nombreMostrado(p),
+    pendiente: false,
   };
 }
 
-// Para páginas: sin sesión, a la portada (donde está el botón de entrar).
+// Para páginas: sin sesión, a la portada (donde está el botón de entrar);
+// si aún no sabemos quién es de la familia, a "¿Quién eres?".
 export async function requireViewer(): Promise<Viewer> {
   const v = await getViewer();
   if (!v) redirect("/");
+  if (v.pendiente) redirect("/quien-eres");
   return v;
 }
 
-// Para la API: devuelve el viewer o una respuesta 401 lista para devolver.
+// Para la API: devuelve el viewer o una respuesta 401/403 lista para
+// devolver.
 export async function viewerApi(): Promise<Viewer | NextResponse> {
   const v = await getViewer();
-  if (!v) return NextResponse.json({ error: "Tienes que entrar con Google." }, { status: 401 });
+  if (!v) return NextResponse.json({ error: "Tienes que entrar primero." }, { status: 401 });
+  if (v.pendiente) {
+    return NextResponse.json({ error: "Todavía no te ha aprobado el administrador." }, { status: 403 });
+  }
   return v;
 }
 

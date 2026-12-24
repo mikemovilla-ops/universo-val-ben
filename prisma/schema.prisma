@@ -146,8 +146,12 @@ model Hito {
   personaId String
   clave     String?
   titulo    String
-  valor     String // cuándo / cómo: texto libre ("1992", "con 11 meses")
+  valor     String // cuándo / cómo: texto libre ("con 11 meses", "en la piscina del pueblo"); puede ir vacío si hay fecha
   detalle   String?
+  // Fecha aproximada (opcional): el año, y el mes si se recuerda. Con la
+  // fecha de nacimiento de la persona se calcula a qué edad fue.
+  fechaAnio Int?
+  fechaMes  Int?
   autorId   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

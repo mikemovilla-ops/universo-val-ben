@@ -7,10 +7,11 @@ import { puedeGestionarFamilia } from "@/lib/permisos";
 import ArbolFamiliar from "@/components/ArbolFamiliar";
 import AyudaRapida from "@/components/AyudaRapida";
 import ListaTodos from "@/components/ListaTodos";
+import AvisoAcceso from "@/components/AvisoAcceso";
 
 export const dynamic = "force-dynamic";
 
-export default async function PaginaFamilia() {
+export default async function PaginaFamilia({ searchParams }: { searchParams: { acceso?: string } }) {
   const v = await requireViewer();
   const personas = await prisma.persona.findMany({ orderBy: { nombre: "asc" } });
   const hoy = hoyMadrid();
@@ -40,6 +41,7 @@ export default async function PaginaFamilia() {
           </Link>
         )}
       </div>
+      <AvisoAcceso acceso={searchParams.acceso} />
 
       <AyudaRapida
         ancla="familia"

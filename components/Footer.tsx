@@ -9,6 +9,10 @@ export default function Footer() {
         <Link href="/ayuda" className="text-crema/40 underline hover:text-crema/70">
           ¿Cómo funciona?
         </Link>
+        <span className="text-crema/25"> · </span>
+        <Link href="/sugerencias" className="text-crema/40 underline hover:text-crema/70">
+          ¿Alguna sugerencia?
+        </Link>
       </p>
     </footer>
   );

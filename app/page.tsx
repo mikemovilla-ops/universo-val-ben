@@ -6,7 +6,7 @@ import { formatDiaMes, hoyMadrid, proximoCumpleanos, textoDiasHasta } from "@/li
 import { enlaceWhatsapp } from "@/lib/vista";
 import Logo from "@/components/Logo";
 import Avatar from "@/components/Avatar";
-import BotonEntrarGoogle from "@/components/BotonEntrarGoogle";
+import { redirect } from "next/navigation";
 import EnlaceConCarga from "@/components/EnlaceConCarga";
 import EtiquetaEstado from "@/components/EtiquetaEstado";
 
@@ -25,11 +25,16 @@ export default async function Inicio() {
           Universo <span className="text-mielbrillante">Val-Ben</span>
         </h1>
         <p className="text-crema/70 text-lg">El árbol de la familia, las recetas de casa y nuestras fotos, todo en un sitio.</p>
-        <BotonEntrarGoogle />
-        <p className="text-crema/40 text-sm">Solo pueden entrar los miembros de la familia, con su cuenta de Google.</p>
+        <Link href="/entrar" className="boton text-lg px-8 py-3">
+          Entrar
+        </Link>
+        <p className="text-crema/40 text-sm">
+          Con tu cuenta de Google o con un enlace a tu email. Solo para la familia.
+        </p>
       </div>
     );
   }
+  if (v.pendiente) redirect("/quien-eres");
 
   const hoy = hoyMadrid();
   const [personas, pedidas, misPeticiones, ultimasFotos] = await Promise.all([

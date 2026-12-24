@@ -25,6 +25,24 @@ export const HITOS_PREDEFINIDOS: HitoPredefinido[] = [
   { clave: "primer-trabajo", titulo: "Primer trabajo", emoji: "💼", ejemplo: "Camarero en verano, 2006" },
 ];
 
+// Lo que manda el formulario de un hito: el texto "cuándo / cómo", el
+// detalle y la fecha aproximada (año, y mes si se recuerda). Hace falta el
+// texto o la fecha (o los dos).
+export function leerHito(
+  body: Record<string, unknown>,
+  anioActual: number
+): { valor: string; detalle: string | null; fechaAnio: number | null; fechaMes: number | null } | { error: string } {
+  const valor = typeof body.valor === "string" ? body.valor.trim().slice(0, 300) : "";
+  const detalle = typeof body.detalle === "string" ? body.detalle.trim().slice(0, 3000) || null : null;
+  const anio = Number(body.fechaAnio);
+  const fechaAnio = Number.isInteger(anio) && anio >= 1850 && anio <= anioActual ? anio : null;
+  if (body.fechaAnio && fechaAnio === null) return { error: "El año no es válido." };
+  const mes = Number(body.fechaMes);
+  const fechaMes = fechaAnio && Number.isInteger(mes) && mes >= 1 && mes <= 12 ? mes : null;
+  if (!valor && !fechaAnio) return { error: "Escribe cuándo o cómo fue, o elige el año." };
+  return { valor, detalle, fechaAnio, fechaMes };
+}
+
 export function hitoPredefinido(clave: string | null): HitoPredefinido | undefined {
   return clave ? HITOS_PREDEFINIDOS.find((h) => h.clave === clave) : undefined;
 }

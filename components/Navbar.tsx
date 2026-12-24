@@ -1,7 +1,7 @@
 "use client";
 
 
-import { signIn, signOut, useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { APP_VERSION } from "@/lib/version";
@@ -14,7 +14,8 @@ export const SECCIONES = [
   { href: "/album", label: "Álbum" },
 ];
 
-export default function Navbar() {
+// avisoRecetas: te toca alguna receta (pedida a ti o que estás escribiendo)
+export default function Navbar({ avisoRecetas = false }: { avisoRecetas?: boolean }) {
   const { status } = useSession();
   const pathname = usePathname();
   const router = useRouter();
@@ -68,12 +69,26 @@ export default function Navbar() {
           {status === "authenticated" && (
             <>
               {SECCIONES.map((s) => (
-                <Link key={s.href} href={s.href} onClick={(e) => navegar(e, s.href)} className={enlace(s.href)}>
+                <Link
+                  key={s.href}
+                  href={s.href}
+                  onClick={(e) => navegar(e, s.href)}
+                  className={`${enlace(s.href)} relative`}
+                >
                   {s.label}
+                  {s.href === "/recetas" && avisoRecetas && (
+                    <span
+                      className="absolute -top-1 -right-2.5 h-2 w-2 rounded-full bg-coral ring-2 ring-nogaldark"
+                      title="Tienes recetas por escribir"
+                    />
+                  )}
                 </Link>
               ))}
               <Link href="/ayuda" onClick={(e) => navegar(e, "/ayuda")} className={enlace("/ayuda")}>
                 Ayuda
+              </Link>
+              <Link href="/sugerencias" onClick={(e) => navegar(e, "/sugerencias")} className={enlace("/sugerencias")}>
+                Sugerencias
               </Link>
               <Link href="/ajustes" onClick={(e) => navegar(e, "/ajustes")} className={enlace("/ajustes")}>
                 Mis datos
@@ -83,10 +98,10 @@ export default function Navbar() {
               </button>
             </>
           )}
-          {status === "unauthenticated" && (
-            <button onClick={() => signIn("google")} className="boton py-1.5 text-sm">
-              Entrar con Google
-            </button>
+          {status === "unauthenticated" && pathname !== "/entrar" && (
+            <Link href="/entrar" className="boton py-1.5 text-sm">
+              Entrar
+            </Link>
           )}
         </nav>
 

@@ -8,6 +8,8 @@ import Footer from "@/components/Footer";
 import VersionPopup from "@/components/VersionPopup";
 import BarraVerComo from "@/components/BarraVerComo";
 import IndicadorCarga from "@/components/IndicadorCarga";
+import { getViewer } from "@/lib/sesion";
+import { recetasPendientes } from "@/lib/avisos";
 import { Suspense } from "react";
 
 // Fuentes dentro del proyecto (app/fonts, de Fontsource, licencia OFL) en
@@ -39,7 +41,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#1B080C" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Puntito en "Recetas" si te toca alguna (pedida a ti o que estás
+  // escribiendo), como el de "Foro" en Tarados Malibú.
+  const { pedidas, escribiendo } = await recetasPendientes(await getViewer());
+  const avisoRecetas = pedidas + escribiendo > 0;
+
   return (
     <html lang="es">
       <body
@@ -51,11 +58,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <IndicadorCarga />
           </Suspense>
           <BarraVerComo />
-          <Navbar />
+          <Navbar avisoRecetas={avisoRecetas} />
           <main className="flex-1">{children}</main>
           <Footer />
           <VersionPopup />
-          <BottomNav />
+          <BottomNav avisoRecetas={avisoRecetas} />
         </Providers>
       </body>
     </html>

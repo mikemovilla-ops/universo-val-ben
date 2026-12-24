@@ -45,20 +45,36 @@ export const VALORES_VACIOS: ValoresPersona = {
   casados: false,
 };
 
-// Formulario de una persona. Tres modos:
-//  - "nueva": el admin da de alta a alguien.
-//  - "admin": el admin edita todo (incluidas relaciones y email de acceso).
-//  - "propio": cada uno edita sus datos de contacto, foto y "sobre mí".
+// Formulario de una persona: dar de alta ("nueva") o editar ("editar"). Lo
+// que se ve depende del nivel de quien lo usa (ver nivelEdicion en
+// lib/permisos.ts):
+//  - "admin": todo, también su lugar en el árbol y "uno de los 5".
+//  - "familiar" (su pareja, sus hijos, sus padres/abuelos sin cuenta): datos
+//    básicos, contacto, foto, email para entrar.
+//  - "propio": la suya: contacto, foto, mote, "sobre mí", avisos.
+// `relacion`: al dar de alta desde un atajo ("Añadir hijo/a", "Añadir
+// padre/madre"...), qué será la persona nueva (texto que se enseña) y los
+// datos de esa relación que se mandan.
 export default function FormPersona({
   modo,
+  nivel,
   id,
   inicial,
   otras,
+  relacion,
+  tienePareja = false,
+  puedeEmails = true,
 }: {
-  modo: "nueva" | "admin" | "propio";
+  modo: "nueva" | "editar";
+  nivel: "admin" | "familiar" | "propio";
   id?: string;
   inicial: ValoresPersona;
   otras: { id: string; nombre: string }[];
+  relacion?: { texto: string; datos: Record<string, string | null> };
+  tienePareja?: boolean;
+  // false: no enseñar sus emails ni sus avisos (es de alguien que ya puede
+  // entrar y no eres tú ni el admin)
+  puedeEmails?: boolean;
 }) {
   const router = useRouter();
   const [v, setV] = useState(inicial);
@@ -66,7 +82,9 @@ export default function FormPersona({
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [, startTransition] = useTransicionConCarga();
-  const admin = modo !== "propio";
+  const basicos = nivel !== "propio"; // nombre, apellidos, email, fallecimiento
+  const admin = nivel === "admin"; // lugar en el árbol
+  const quedarse = modo === "editar" && nivel === "propio"; // "Mis datos": no salir al guardar
 
   function set<K extends keyof ValoresPersona>(k: K, valor: ValoresPersona[K]) {
     setV((prev) => ({ ...prev, [k]: valor }));
@@ -87,20 +105,24 @@ export default function FormPersona({
       avisosEmail: v.avisosEmail,
       emailAvisos: v.emailAvisos,
     };
-    const body = admin
-      ? {
-          ...comunes,
-          nombre: v.nombre,
-          apellidos: v.apellidos,
-          email: v.email,
-          fechaFallecimiento: v.fechaFallecimiento,
-          esNucleo: v.esNucleo,
-          progenitor1Id: v.progenitor1Id,
-          progenitor2Id: v.progenitor2Id,
-          parejaId: v.parejaId,
-          casados: !!v.parejaId && v.casados,
-        }
-      : comunes;
+    const body = {
+      ...comunes,
+      ...(basicos
+        ? { nombre: v.nombre, apellidos: v.apellidos, email: v.email, fechaFallecimiento: v.fechaFallecimiento }
+        : {}),
+      ...(admin
+        ? {
+            esNucleo: v.esNucleo,
+            progenitor1Id: v.progenitor1Id,
+            progenitor2Id: v.progenitor2Id,
+            parejaId: v.parejaId,
+            casados: !!v.parejaId && v.casados,
+          }
+        : {}),
+      // Sin ser admin, "casados" solo al editar a alguien que ya tiene pareja
+      ...(!admin && modo === "editar" && tienePareja ? { casados: v.casados } : {}),
+      ...(modo === "nueva" && relacion ? relacion.datos : {}),
+    };
     try {
       const res = await fetch(modo === "nueva" ? "/api/personas" : `/api/personas/${id}`, {
         method: modo === "nueva" ? "POST" : "PATCH",
@@ -110,7 +132,7 @@ export default function FormPersona({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "No se pudo guardar.");
       const destino = `/familia/${modo === "nueva" ? data.id : id}`;
-      if (modo === "propio") {
+      if (quedarse) {
         setOk(true);
         setGuardando(false);
         startTransition(() => router.refresh());
@@ -142,6 +164,10 @@ export default function FormPersona({
 
   return (
     <form onSubmit={guardar} className="space-y-6">
+      {modo === "nueva" && relacion && (
+        <p className="card border-miel/40 p-4 text-crema/85">{relacion.texto}</p>
+      )}
+
       <section className="card p-5 space-y-4">
         <h2 className="font-display text-lg">Foto</h2>
         <SubirImagen
@@ -155,7 +181,7 @@ export default function FormPersona({
 
       <section className="card p-5 space-y-4">
         <h2 className="font-display text-lg">Datos</h2>
-        {admin && (
+        {basicos && (
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="etiqueta-campo">Nombre *</span>
@@ -211,7 +237,7 @@ export default function FormPersona({
             onChange={(e) => set("sobreMi", e.target.value)}
           />
         </label>
-        {admin && (
+        {basicos && (
           <label className="block">
             <span className="etiqueta-campo">Fecha de fallecimiento (si es el caso)</span>
             <input
@@ -266,11 +292,29 @@ export default function FormPersona({
         </section>
       )}
 
-      {admin && (
+      {/* Sin ser admin, "casados" con su pareja (se guarda para los dos) */}
+      {!admin && modo === "editar" && tienePareja && (
+        <section className="card p-5">
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-1 h-5 w-5 accent-miel"
+              checked={v.casados}
+              onChange={(e) => set("casados", e.target.checked)}
+            />
+            <span>
+              💍 Casado/a con su pareja
+              <span className="block text-xs text-crema/50">En el árbol salen unos anillos en vez del ♥.</span>
+            </span>
+          </label>
+        </section>
+      )}
+
+      {basicos && puedeEmails && (
         <section className="card p-5 space-y-4">
           <h2 className="font-display text-lg">Acceso a la app</h2>
           <label className="block">
-            <span className="etiqueta-campo">Email de Google</span>
+            <span className="etiqueta-campo">Email para entrar</span>
             <input
               type="email"
               className="campo"
@@ -279,13 +323,14 @@ export default function FormPersona({
               onChange={(e) => set("email", e.target.value)}
             />
             <span className="text-xs text-crema/40">
-              Con este email podrá entrar en la app. Déjalo vacío si no va a entrar (abuelos, niños…).
+              Podrá entrar con su cuenta de Google o con un enlace que le llega a este email (vale Hotmail, Yahoo…). Déjalo
+              vacío si no va a entrar (abuelos, niños…).
             </span>
           </label>
         </section>
       )}
 
-      {modo !== "nueva" && (
+      {modo === "editar" && puedeEmails && (
         <section className="card p-5 space-y-4">
           <h2 className="font-display text-lg">Avisos por email</h2>
           <label className="flex items-start gap-3">
@@ -298,22 +343,23 @@ export default function FormPersona({
             <span>
               Recibir avisos de recetas
               <span className="block text-xs text-crema/50">
-                A los padres cuando alguien pide una receta; a los hijos cuando una receta está lista.
+                Cuando alguien te pide una receta, y cuando está lista una que has pedido.
               </span>
             </span>
           </label>
-          {v.avisosEmail && (
-            <label className="block">
-              <span className="etiqueta-campo">Mandar los avisos a otro email (opcional)</span>
-              <input
-                type="email"
-                className="campo"
-                placeholder="Si lo dejas vacío, al de Google"
-                value={v.emailAvisos}
-                onChange={(e) => set("emailAvisos", e.target.value)}
-              />
-            </label>
-          )}
+          <label className="block">
+            <span className="etiqueta-campo">Otro email (opcional)</span>
+            <input
+              type="email"
+              className="campo"
+              placeholder="p. ej. el de Hotmail"
+              value={v.emailAvisos}
+              onChange={(e) => set("emailAvisos", e.target.value)}
+            />
+            <span className="text-xs text-crema/40">
+              Los avisos llegan aquí en vez de al principal, y también se puede entrar con él (con el enlace por email).
+            </span>
+          </label>
         </section>
       )}
 
@@ -328,7 +374,7 @@ export default function FormPersona({
             <button type="submit" disabled={guardando} className="boton flex-1 text-lg">
               {guardando ? "Guardando…" : modo === "nueva" ? "Añadir a la familia" : "💾 Guardar"}
             </button>
-            {modo !== "propio" && (
+            {!quedarse && (
               <button type="button" onClick={() => router.back()} className="boton-secundario">
                 Cancelar
               </button>

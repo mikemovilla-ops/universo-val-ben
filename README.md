@@ -1,7 +1,14 @@
 # Universo Val-Ben
 
-La app de la familia Val-Ben. Privada: solo entran, con su cuenta de Google,
-los emails dados de alta en el árbol (y los admins de `ADMIN_EMAILS`).
+La app de la familia Val-Ben. Privada: solo entran los emails dados de alta
+en el árbol (email principal u "otro email" de cada ficha) y los admins de
+`ADMIN_EMAILS`. Se entra en `/entrar` con Google o con un enlace mágico al
+email (NextAuth EmailProvider, enviado por el Gmail SMTP; caduca en 24 h).
+Si alguien entra con un email desconocido, va a `/quien-eres`, elige quién
+es y al admin le llega un email con un enlace firmado (HMAC con
+`NEXTAUTH_SECRET`, 7 días, `lib/acceso.ts`) que guarda ese email en su
+ficha. Un email no puede estar en dos fichas, y los emails de alguien que
+ya tiene cuenta solo los cambia él o el admin.
 
 - **🌳 Familia**: árbol genealógico (una fila por generación, parejas con ♥
   y líneas a los hijos; los 5 destacados). Solo hay que indicar de cada
@@ -41,7 +48,12 @@ fotos. El parentesco del carnet se calcula con el árbol según quién lo
 mira. Lo único que se marca a mano es "uno de los 5" (`esNucleo`): salen
 destacados y pueden escribir las recetas antiguas pedidas sin
 destinatario. La columna `rol` de la base de datos ya no se usa.
-El admin (`ADMIN_EMAILS`) además añade/quita personas y edita relaciones.
+Cada uno añade su núcleo desde su ficha (pareja, hijos y sus padres; y
+desde la de sus padres/abuelos, los padres de estos) y edita los datos de
+su pareja, sus hijos y sus ancestros sin cuenta (`nivelEdicion`,
+`puedeAnadirPersona`, `puedeAnadirProgenitorDe` en `lib/permisos.ts`). El
+admin (`ADMIN_EMAILS`) además añade a cualquiera, quita personas, cambia
+relaciones y tiene el atajo "Añadir hermano/a".
 
 Stack, igual que el resto de apps de Valdun: Next.js 14 (App Router) +
 Prisma + Postgres (Neon) + NextAuth (Google) + Vercel (Blob para fotos) +
@@ -54,9 +66,9 @@ Tailwind + Vitest + Gmail SMTP para avisos.
 1. [console.cloud.google.com](https://console.cloud.google.com) → proyecto
    nuevo "Universo Val-Ben".
 2. **APIs y servicios → Pantalla de consentimiento OAuth**: tipo
-   **Externo**, nombre de la app, emails de contacto. En "Usuarios de
-   prueba" añade el Gmail de cada miembro de la familia que vaya a entrar
-   (así no hace falta publicar la app ni pasar revisión de Google).
+   **Externo**, nombre de la app, emails de contacto. Si la app sigue "en
+   pruebas", con Google solo entran los "Usuarios de prueba"; el resto
+   puede entrar igualmente con el enlace por email.
 3. **Credenciales → Crear credenciales → ID de cliente de OAuth** →
    **Aplicación web**:
    - Orígenes autorizados: `http://localhost:3000`

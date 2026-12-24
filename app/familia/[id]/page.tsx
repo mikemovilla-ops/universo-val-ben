@@ -5,8 +5,10 @@ import { cargarFamilia, requireViewer } from "@/lib/sesion";
 import { nombreCompleto, nombreMostrado } from "@/lib/familia";
 import { formatDiaMes, formatFechaInstante, hoyMadrid, proximoCumpleanos, textoDiasHasta } from "@/lib/fechas";
 import CarnetFamilia from "@/components/CarnetFamilia";
+import AvisoAcceso from "@/components/AvisoAcceso";
 import {
   puedeBorrarRecuerdo,
+  puedeAnadirProgenitorDe,
   puedeEditarPersona,
   puedeEscribirAnecdotas,
   puedeEscribirHitos,
@@ -23,7 +25,13 @@ import { HITOS_PREDEFINIDOS } from "@/lib/hitos";
 
 export const dynamic = "force-dynamic";
 
-export default async function FichaPersona({ params }: { params: { id: string } }) {
+export default async function FichaPersona({
+  params,
+  searchParams,
+}: {
+  params: { id: string };
+  searchParams: { acceso?: string };
+}) {
   const v = await requireViewer();
   const [persona, familia, todas] = await Promise.all([
     prisma.persona.findUnique({
@@ -59,6 +67,7 @@ export default async function FichaPersona({ params }: { params: { id: string } 
       <Link href="/familia" className="text-sm text-crema/50 hover:text-crema">
         ← Volver al árbol
       </Link>
+      <AvisoAcceso acceso={searchParams.acceso} />
 
       {/* Cabecera: el carnet de la familia */}
       <h1 className="sr-only">{nombreCompleto(persona)}</h1>
@@ -141,7 +150,7 @@ export default async function FichaPersona({ params }: { params: { id: string } 
           <p className="text-crema/40 text-sm">Todavía no hay datos de contacto.</p>
         )}
         <div className="flex flex-wrap gap-2 pt-1">
-          {puedeEditarPersona(v, persona.id) && (
+          {puedeEditarPersona(v, persona.id, familia, !!(persona.email || persona.emailAvisos)) && (
             <Link href={`/familia/${persona.id}/editar`} className="boton-secundario text-sm py-2">
               ✏️ Editar datos
             </Link>
@@ -173,18 +182,49 @@ export default async function FichaPersona({ params }: { params: { id: string } 
             </div>
           </div>
         ))}
-        {admin && (
-          <div className="flex flex-wrap gap-2 border-t border-crema/10 pt-3">
-            <Link href={`/familia/nueva?padre=${persona.id}`} className="boton-secundario text-sm py-2">
-              ➕ Añadir hijo/a
-            </Link>
-            {!persona.parejaId && (
-              <Link href={`/familia/nueva?pareja=${persona.id}`} className="boton-secundario text-sm py-2">
-                ➕ Añadir pareja
-              </Link>
-            )}
-          </div>
-        )}
+        {/* Atajos para ampliar el árbol desde aquí: el admin, todos; cada
+            uno, en su ficha, su pareja, sus hijos y sus padres; y en la de
+            sus padres/abuelos, "padre/madre" para seguir subiendo. */}
+        {(() => {
+          const esYo = v.personaId === persona.id;
+          const verHijo = admin || esYo;
+          const verPareja = (admin || esYo) && !persona.parejaId;
+          const verPadre = puedeAnadirProgenitorDe(v, persona.id, familia);
+          const tienePadres = familia.progenitores(persona.id).length > 0;
+          if (!verHijo && !verPareja && !verPadre && !admin) return null;
+          const boton = "boton-secundario text-sm py-2";
+          return (
+            <div className="flex flex-wrap gap-2 border-t border-crema/10 pt-3">
+              {verPadre && (
+                <Link href={`/familia/nueva?hijoDe=${persona.id}`} className={boton}>
+                  ➕ Añadir padre/madre
+                </Link>
+              )}
+              {admin &&
+                (tienePadres ? (
+                  <Link href={`/familia/nueva?hermanoDe=${persona.id}`} className={boton}>
+                    ➕ Añadir hermano/a
+                  </Link>
+                ) : (
+                  verPadre && (
+                    <span className="self-center text-xs text-crema/45">
+                      Para añadirle hermanos, primero añade a su padre o madre.
+                    </span>
+                  )
+                ))}
+              {verPareja && (
+                <Link href={`/familia/nueva?pareja=${persona.id}`} className={boton}>
+                  ➕ Añadir pareja
+                </Link>
+              )}
+              {verHijo && (
+                <Link href={`/familia/nueva?padre=${persona.id}`} className={boton}>
+                  ➕ Añadir hijo/a
+                </Link>
+              )}
+            </div>
+          );
+        })()}
       </SeccionDesplegable>
 
       {/* Hitos: plegado de inicio (es la lista más larga) */}
@@ -211,8 +251,11 @@ export default async function FichaPersona({ params }: { params: { id: string } 
             titulo: h.titulo,
             valor: h.valor,
             detalle: h.detalle,
+            fechaAnio: h.fechaAnio,
+            fechaMes: h.fechaMes,
             autor: h.autor ? nombreMostrado(h.autor) : null,
           }))}
+          nacimiento={persona.fechaNacimiento ? persona.fechaNacimiento.toISOString().slice(0, 10) : null}
         />
       </SeccionDesplegable>
 
