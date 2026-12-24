@@ -165,6 +165,19 @@ export async function avisarAccesoAprobado(email: string, nombre: string) {
   );
 }
 
+// Alguien del árbol entra por primera vez en la app → a los admins, para
+// enterarse de quién ya la usa.
+export async function avisarPrimeraEntrada(nombre: string, email: string, como: "google" | "email") {
+  const dest = destinatariosFinales([], ADMIN_EMAILS, enProduccion());
+  const via = como === "google" ? "con Google" : "con el enlace por email";
+  await enviar(
+    dest,
+    `👋 ${nombre} ha entrado por primera vez`,
+    `${nombre} ha entrado por primera vez en Universo Val-Ben (${via}, con ${email}).\n\n${urlApp()}`,
+    `<p><strong>${escapeHtml(nombre)}</strong> ha entrado por primera vez en <strong>Universo Val-Ben</strong> (${via}, con ${escapeHtml(email)}).</p><p><a href="${urlApp()}">Abrir la app</a></p>`
+  );
+}
+
 // Buzón de sugerencias (/sugerencias) → solo a los admins. A diferencia de
 // los demás avisos, si en producción no se puede enviar SÍ da error: quien
 // la escribe tiene que saber que no ha llegado (como en la Quiniela).
