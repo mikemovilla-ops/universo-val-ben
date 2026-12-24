@@ -281,6 +281,9 @@ export default function ArbolFamiliar({
       ancla.current = null;
       const puntoReal = (a.scrollAntes + a.x) / a.zoomAntes;
       scroll.scrollLeft = puntoReal * zoom - a.x;
+    } else if (centrarEn.current !== null) {
+      scroll.scrollLeft = centrarEn.current * zoom - scroll.clientWidth / 2;
+      centrarEn.current = null;
     }
     setDesborda(natW * zoom > scroll.clientWidth + 4);
   }, [zoom, natW]);
@@ -308,22 +311,38 @@ export default function ArbolFamiliar({
     };
   }, [cambiarZoom]);
 
-  // En móvil, empezar con los "5" a la vista en vez de en la esquina.
-  // Se centra en el conjunto de los 5 (el punto medio entre el más a la
-  // izquierda y el más a la derecha).
-  useEffect(() => {
-    const scroll = scrollRef.current;
-    if (!scroll || scroll.scrollWidth <= scroll.clientWidth) return;
-    const base = scroll.getBoundingClientRect();
-    const centros = personas
+  // En móvil, empezar con los "5" a la vista: se reduce el árbol lo justo
+  // para que quepan todos de lado a lado y se centra en ellos. Si el árbol
+  // crece y no cabe entero, el resto queda a los lados (se desliza o se
+  // aleja con − / ⤢). En el ordenador, si cabe, se queda a tamaño normal.
+  const centrarEn = useRef<number | null>(null);
+  const claveArbol =
+    arbol.personas.map((p) => `${p.id}:${p.x}`).join(",") +
+    "|" +
+    personas
       .filter((p) => p.esNucleo)
-      .map((p) => tarjetas.current.get(p.id)?.getBoundingClientRect())
-      .filter((r): r is DOMRect => !!r)
-      .map((r) => r.left - base.left + scroll.scrollLeft + r.width / 2);
-    if (!centros.length) return;
-    const medio = (Math.min(...centros) + Math.max(...centros)) / 2;
-    scroll.scrollLeft = medio - scroll.clientWidth / 2;
-  }, [personas]);
+      .map((p) => p.id)
+      .join(",");
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    if (!scroll) return;
+    const esNucleo = new Set(personas.filter((p) => p.esNucleo).map((p) => p.id));
+    const nucleo = arbol.personas.filter((p) => esNucleo.has(p.id));
+    const sel = nucleo.length ? nucleo : arbol.personas;
+    if (!sel.length) return;
+    const izq = Math.min(...sel.map((p) => p.x));
+    const der = Math.max(...sel.map((p) => p.x + p.ancho));
+    const cabe = Math.floor(((scroll.clientWidth - 8) / (der - izq + MARGEN_X * 2)) * 100) / 100;
+    const z = limitarZoom(Math.min(1, cabe));
+    centrarEn.current = MARGEN_X + (izq + der) / 2;
+    if (z !== zoomRef.current) setZoom(z);
+    else {
+      scroll.scrollLeft = centrarEn.current * z - scroll.clientWidth / 2;
+      centrarEn.current = null;
+    }
+    // Solo cuando cambia el árbol de verdad (no en cada refresco), para no
+    // deshacer el zoom que haya puesto cada uno.
+  }, [claveArbol]);
 
   const botonZoom =
     "flex h-9 w-9 items-center justify-center rounded-full bg-burdeos text-lg font-semibold text-crema shadow-md transition hover:bg-[#5B0715] disabled:opacity-40";
